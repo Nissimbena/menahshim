@@ -20,6 +20,7 @@ import { TEAMS, HAPOEL_JERUSALEM_TEAM_ID, teamName } from "../schedule/teams";
 import { adminClipsForGame, setAdminClips, type VideoClip } from "../config/videos";
 import { t } from "../i18n/i18n";
 import { screenHeader } from "../ui/ScreenHeader";
+import { esc } from "../ui/dom";
 import { SponsorAdminSection } from "../sponsor/AdminSponsorSection";
 import { HeroVideoAdminSection } from "./AdminHeroVideoSection";
 
@@ -28,6 +29,8 @@ import { HeroVideoAdminSection } from "./AdminHeroVideoSection";
  * players played, who led in each stat category and by how much, and the
  * final score), save it, then grade every submitted prediction for that game.
  */
+const LINK_STATS_PAGE_SIZE = 10;
+
 export class AdminScreen {
   private container: HTMLElement;
   private games: ScheduleGame[];
@@ -56,6 +59,7 @@ export class AdminScreen {
   private statusMessage = "";
   private predictionCounts: Record<string, number> = {};
   private linkEventStats: LinkEventStat[] = [];
+  private linkStatsPage = 0;
   private challenges: Challenge[] = [];
   private challengeFilterGameId: string | null = null;
   private challengeShowClosed = false;
@@ -170,19 +174,26 @@ export class AdminScreen {
       return section;
     }
 
+    const sorted = [...this.linkEventStats].sort((a, b) => new Date(b.last_at).getTime() - new Date(a.last_at).getTime());
+    const pages = Math.ceil(sorted.length / LINK_STATS_PAGE_SIZE);
+    this.linkStatsPage = Math.min(this.linkStatsPage, pages - 1);
+    const from = this.linkStatsPage * LINK_STATS_PAGE_SIZE;
+    const shown = sorted.slice(from, from + LINK_STATS_PAGE_SIZE);
+
     const table = document.createElement("table");
     table.className = "link-stats-table";
+    // link_key and source come from public URLs (?src=...), so they are escaped.
     table.innerHTML = `
       <thead>
         <tr><th>${t("admin.linkStats.link")}</th><th>${t("admin.linkStats.source")}</th><th>${t("admin.linkStats.count")}</th><th>${t("admin.linkStats.last")}</th></tr>
       </thead>
       <tbody>
-        ${this.linkEventStats
+        ${shown
           .map(
             (row) => `
           <tr>
-            <td dir="auto">${row.link_key}</td>
-            <td dir="auto">${row.source}</td>
+            <td dir="auto">${esc(row.link_key)}</td>
+            <td dir="auto">${esc(row.source)}</td>
             <td>${row.count}</td>
             <td>${new Date(row.last_at).toLocaleString("he-IL")}</td>
           </tr>
@@ -192,6 +203,32 @@ export class AdminScreen {
       </tbody>
     `;
     section.appendChild(table);
+
+    if (pages > 1) {
+      const nav = document.createElement("div");
+      nav.className = "link-stats-pager";
+      const go = (delta: number) => {
+        this.linkStatsPage += delta;
+        section.replaceWith(this.renderLinkStats());
+      };
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "btn-secondary btn--sm";
+      back.textContent = t("admin.linkStats.back");
+      back.disabled = this.linkStatsPage === 0;
+      back.addEventListener("click", () => go(-1));
+      const range = document.createElement("span");
+      range.className = "counter-text";
+      range.textContent = t("admin.linkStats.range", { from: from + 1, to: from + shown.length, total: sorted.length });
+      const next = document.createElement("button");
+      next.type = "button";
+      next.className = "btn-secondary btn--sm";
+      next.textContent = t("admin.linkStats.next");
+      next.disabled = this.linkStatsPage >= pages - 1;
+      next.addEventListener("click", () => go(1));
+      nav.append(back, range, next);
+      section.appendChild(nav);
+    }
     return section;
   }
 
