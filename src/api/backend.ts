@@ -95,6 +95,73 @@ export async function getGameSquad(gameId: string): Promise<string[]> {
   return data.playerIds ?? [];
 }
 
+export interface FullBoxStats {
+  pts: number;
+  fg2m: number;
+  fg2a: number;
+  fg3m: number;
+  fg3a: number;
+  ftm: number;
+  fta: number;
+  oreb: number;
+  dreb: number;
+  reb: number;
+  ast: number;
+  stl: number;
+  tov: number;
+  blk: number;
+  blk_against: number;
+  pf: number;
+  pf_drawn: number;
+  eff: number;
+}
+
+export interface FullBoxPlayer extends FullBoxStats {
+  /** Our players.id for Hapoel Jerusalem players, null for opponents. */
+  playerId: string | null;
+  sourcePlayerId: string;
+  name: string;
+  jersey: string | null;
+  photoUrl: string | null;
+  starter: boolean;
+  seconds: number;
+  plusMinus: number | null;
+}
+
+export interface FullBoxTeam {
+  side: "home" | "away";
+  teamId: string;
+  name: string;
+  coach: string | null;
+  isOurs: boolean;
+  quarters: number[];
+  totals: FullBoxStats;
+  pointsOffTurnovers: number | null;
+  pointsInPaint: number | null;
+  secondChancePoints: number | null;
+  leadSeconds: number | null;
+  players: FullBoxPlayer[];
+}
+
+export interface FullBoxScore {
+  gameId: string;
+  source: "basket" | "euroleague";
+  roundLabel: string | null;
+  venue: string | null;
+  attendance: number | null;
+  referees: string | null;
+  observer: string | null;
+  teams: FullBoxTeam[];
+}
+
+// Public endpoint - the box score stored in our DB (both teams, every player,
+// quarters, game info); null until the game is over and the cron stored it.
+export async function getFullBoxScore(gameId: string): Promise<FullBoxScore | null> {
+  const res = await fetch(`${API_BASE_URL}/games/${encodeURIComponent(gameId)}/box-score`);
+  if (!res.ok) throw new Error(`API /games/${gameId}/box-score failed (${res.status})`);
+  return (await res.json()) ?? null;
+}
+
 export interface ScoringRules {
   topStatPlayerPoints: number;
   topStatExactPoints: number;
