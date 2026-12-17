@@ -1,7 +1,7 @@
 import type { PlayerGameLine } from "../api/backend";
 
-export type Kind = "all" | "league" | "cup" | "euro";
-export const KINDS: Kind[] = ["all", "league", "cup", "euro"];
+export type Kind = "all" | "league" | "euro";
+export const KINDS: Kind[] = ["all", "league", "euro"];
 
 export function inKind(line: PlayerGameLine, kind: Kind): boolean {
   return kind === "all" || line.kind === kind;

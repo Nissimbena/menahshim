@@ -166,7 +166,7 @@ export interface PlayerGameLine extends FullBoxStats {
   playerId: string;
   gameId: string;
   date: string; // DD/MM/YYYY
-  kind: "league" | "cup" | "euro";
+  kind: "league" | "euro";
   opponentId: string;
   home: boolean;
   ourScore: number;
