@@ -162,6 +162,27 @@ export async function getFullBoxScore(gameId: string): Promise<FullBoxScore | nu
   return (await res.json()) ?? null;
 }
 
+export interface PlayerGameLine extends FullBoxStats {
+  playerId: string;
+  gameId: string;
+  date: string; // DD/MM/YYYY
+  kind: "league" | "euro";
+  opponentId: string;
+  home: boolean;
+  ourScore: number;
+  opponentScore: number;
+  starter: boolean;
+  seconds: number;
+  plusMinus: number | null;
+}
+
+// Public endpoint - every stored game line of our players, for the roster / player pages / comparisons.
+export async function getPlayerGames(): Promise<PlayerGameLine[]> {
+  const res = await fetch(`${API_BASE_URL}/stats/player-games`);
+  if (!res.ok) throw new Error(`API /stats/player-games failed (${res.status})`);
+  return res.json();
+}
+
 export interface ScoringRules {
   topStatPlayerPoints: number;
   topStatExactPoints: number;
