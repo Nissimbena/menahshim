@@ -1,6 +1,7 @@
 import type { Player, GamePrediction } from "./types";
 import { boxScoreForGame } from "../config/boxscores";
 import { teamStatsSection } from "./gameStats";
+import { fullBoxScoreSection } from "./fullBox";
 import { clipsForGame } from "../config/videos";
 import { videoClips } from "../ui/VideoClips";
 import { EMPTY_PREDICTION, EUROPE_COMPETITION_ID } from "./types";
@@ -21,6 +22,8 @@ import {
   getGameResult,
   getScoringRules,
   getGameSquad,
+  getFullBoxScore,
+  type FullBoxScore,
   type PredictionsAggregate,
   type GameResultData,
   type ScoringRules,
@@ -135,6 +138,7 @@ export class PredictionScreen {
   private scoringRules: ScoringRules | null = null;
   private myGameScore: number | null = null;
   private squadPlayerIds: Set<string> | null = null;
+  private fullBox: FullBoxScore | null = null;
 
   constructor(
     container: HTMLElement,
@@ -193,6 +197,16 @@ export class PredictionScreen {
           }
         })
         .catch((err) => console.warn("Could not load game squad:", err));
+    } else {
+      this.fullBox = null;
+      getFullBoxScore(game.id)
+        .then((box) => {
+          if (this.currentGame?.id === game.id && box) {
+            this.fullBox = box;
+            this.render();
+          }
+        })
+        .catch((err) => console.warn("Could not load box score:", err));
     }
 
     if (auth.currentUser) {
@@ -1029,6 +1043,11 @@ export class PredictionScreen {
                   playerById: (id) => this.playerById(id),
                 })
               : null,
+        },
+        {
+          id: "gp-box",
+          label: t("gamePage.box"),
+          build: () => (this.fullBox ? fullBoxScoreSection(this.fullBox, (id) => this.playerById(id)) : null),
         },
         {
           id: "gp-videos",
