@@ -6,7 +6,7 @@ import { logoSVG } from "../brand/Logo";
 import { icon, type IconName } from "./icons";
 import { el, esc, avatarHTML } from "./dom";
 
-export type TabId = "home" | "leaderboard" | "leagues" | "more";
+export type TabId = "home" | "roster" | "leaderboard" | "leagues" | "more";
 
 export interface NavActions {
   onTab: (tab: Exclude<TabId, "more">) => void;
@@ -24,6 +24,7 @@ export interface NavActions {
 
 const TABS: { id: TabId; icon: IconName; labelKey: string }[] = [
   { id: "home", icon: "home", labelKey: "nav.home" },
+  { id: "roster", icon: "basketball", labelKey: "nav.roster" },
   { id: "leaderboard", icon: "chart", labelKey: "nav.leaderboard" },
   { id: "leagues", icon: "users", labelKey: "nav.leagues" },
   { id: "more", icon: "more", labelKey: "nav.more" },

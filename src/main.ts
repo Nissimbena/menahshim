@@ -20,6 +20,10 @@ import { ScoringInfoScreen } from "./scoring/ScoringInfoScreen";
 import { TimeKillerScreen } from "./media/TimeKillerScreen";
 import { PrivacyPolicyScreen } from "./privacy/PrivacyPolicyScreen";
 import { AboutScreen } from "./about/AboutScreen";
+import { RosterScreen } from "./roster/RosterScreen";
+import { PlayerScreen } from "./roster/PlayerScreen";
+import { CompareScreen } from "./roster/CompareScreen";
+import { loadPlayerGames } from "./roster/stats";
 import { NicknamePrompt } from "./nickname/NicknamePrompt";
 import { CreateLeagueModal } from "./leagues/CreateLeagueModal";
 import { JoinLeaguePrompt } from "./leagues/JoinLeaguePrompt";
@@ -38,6 +42,7 @@ import {
   getMe,
   getGames,
   getPlayers,
+  getPlayerGames,
   getMyPredictions,
   getMyLeagues,
   reportClientError,
@@ -196,6 +201,7 @@ window.addEventListener("langchange", () => {
 // Filled in by bootstrap() once games/players are loaded.
 const navTo: Record<
   | "home"
+  | "roster"
   | "leaderboard"
   | "leagues"
   | "scoring"
@@ -208,6 +214,7 @@ const navTo: Record<
   () => void
 > = {
   home: () => {},
+  roster: () => {},
   leaderboard: () => {},
   leagues: () => {},
   scoring: () => {},
@@ -323,6 +330,20 @@ async function bootstrap() {
   const timeKillerScreen = new TimeKillerScreen(root("time-killer-root"), goHome);
   const privacyScreen = new PrivacyPolicyScreen(root("privacy-root"), goHome);
   const aboutScreen = new AboutScreen(root("about-root"), goHome);
+  const rosterScreen: RosterScreen = new RosterScreen(root("roster-root"), players, {
+    onBack: goHome,
+    onOpenPlayer: (player, lines) => open(() => playerScreen.show(player, lines), { tab: "roster", reshowOnLang: true }),
+    onCompare: () => open(() => compareScreen.show(), { tab: "roster", reshowOnLang: true }),
+  });
+  const playerScreen: PlayerScreen = new PlayerScreen(root("player-root"), {
+    onBack: () => navTo.roster(),
+    onOpenGame: (gameId) => {
+      const game = games.find((g) => g.id === gameId);
+      if (game) open(() => predictionScreen.show(game), { tab: null, flow: true });
+    },
+    onCompare: (player) => open(() => compareScreen.show(player), { tab: "roster", reshowOnLang: true }),
+  });
+  const compareScreen: CompareScreen = new CompareScreen(root("compare-root"), players, () => navTo.roster());
   const myChallengesScreen = new MyChallengesScreen(root("my-challenges-root"), goHome);
 
   const sportsHomeScreen = new SportsHomeScreen(
@@ -382,6 +403,9 @@ async function bootstrap() {
     timeKillerScreen,
     privacyScreen,
     aboutScreen,
+    rosterScreen,
+    playerScreen,
+    compareScreen,
     myChallengesScreen,
     sportsHomeScreen,
     leaguesScreen,
@@ -392,6 +416,7 @@ async function bootstrap() {
 
   Object.assign(navTo, {
     home: () => open(() => homeScreen.show(), { tab: "home" }),
+    roster: () => open(() => rosterScreen.show(), { tab: "roster", reshowOnLang: true }),
     leaderboard: () => open(() => leaderboardScreen.show(), { tab: "leaderboard", reshowOnLang: true }),
     leagues: () => open(() => leaguesHub.show(), { tab: "leagues" }),
     scoring: () => open(() => scoringInfoScreen.show(), { tab: "more", reshowOnLang: true }),
@@ -412,6 +437,21 @@ async function bootstrap() {
   if (!earlyScoring) navTo.home(); // the scoring link is already on screen
 
   if (deepGame) open(() => predictionScreen.show(deepGame), { tab: null, flow: true });
+  // ?page=roster | ?page=compare | ?player=<id>
+  const deepPlayer = players.find((p) => p.id === urlParams.get("player"));
+  if (deepPlayer) {
+    loadPlayerGames(getPlayerGames)
+      .then((lines) =>
+        open(
+          () => playerScreen.show(deepPlayer, lines.filter((l) => l.playerId === deepPlayer.id)),
+          { tab: "roster", reshowOnLang: true },
+        ),
+      )
+      .catch((err) => console.warn("Could not open the player page:", err));
+  } else if (urlParams.get("page") === "roster") navTo.roster();
+  else if (urlParams.get("page") === "compare") open(() => compareScreen.show(), { tab: "roster", reshowOnLang: true });
+  const pair = (urlParams.get("compare") ?? "").split(",").map((id) => players.find((p) => p.id === id));
+  if (pair[0] && pair[1]) open(() => compareScreen.show(pair[0], pair[1]), { tab: "roster", reshowOnLang: true });
   const joinCode = urlParams.get("league");
   const challengeId = urlParams.get("challenge");
   // Invite params are one-shot: drop them so a reload or re-login doesn't re-open the prompt.
