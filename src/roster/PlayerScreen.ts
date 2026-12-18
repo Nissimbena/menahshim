@@ -175,9 +175,8 @@ export class PlayerScreen {
           : cols.map((c, i) => `<td${c.top && c.top(g) > 0 && c.top(g) === best[i] ? ' class="is-top"' : ""}>${esc(String(c.get(g)))}</td>`).join("");
         return `<tr class="pl-log__row${dnp ? " is-dnp" : ""}" data-game="${esc(g.gameId)}" tabindex="0">
           <th scope="row"><span class="pl-log__game">
-            ${g.home ? "" : '<span class="pl-log__at" aria-hidden="true">@</span>'}
             ${opp ? `<span class="logo-disc logo-disc--sm"><img src="${esc(opp.logo)}" alt="" /></span>` : ""}
-            <span><span class="pl-log__opp" dir="auto">${g.home ? "" : "@ "}${esc(opp ? teamName(opp) : g.opponentId)}</span>
+            <span><span class="pl-log__opp" dir="auto">${esc(opp ? teamName(opp) : g.opponentId)}</span>
             <span class="pl-log__meta"><span class="pl-log__date">${esc(g.date)}</span> <span class="pl-log__sep">·</span> <span class="pl-log__res"><b class="${win ? "is-win" : "is-loss"}">${win ? t("roster.win") : t("roster.loss")}</b> ${g.ourScore}-${g.opponentScore}</span></span></span>
           </span></th>${cells}</tr>`;
       })

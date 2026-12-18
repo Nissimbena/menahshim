@@ -6669,12 +6669,6 @@ h1[tabindex="-1"]:focus {
 }
 
 /* Player game log on phones: opponent shown as a logo only, date and result stacked, tighter cells */
-.pl-log__at {
-  color: var(--text-3);
-  font-size: 12px;
-  font-weight: 700;
-}
-
 @media (max-width: 640px) {
   .pl-log {
     min-width: 720px;
