@@ -6667,3 +6667,45 @@ h1[tabindex="-1"]:focus {
 .cmp-legend li.is-a::before {
   background: var(--red);
 }
+
+/* Player game log on phones: opponent shown as a logo only, date and result stacked, tighter cells */
+.pl-log__at {
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .pl-log {
+    min-width: 720px;
+  }
+
+  .pl-log__opp {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .pl-log__game {
+    gap: var(--s-1);
+  }
+
+  .pl-log__meta {
+    display: flex;
+    flex-direction: column;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .pl-log__sep {
+    display: none;
+  }
+
+  .pl-log th,
+  .pl-log td {
+    padding-inline: var(--s-2);
+  }
+}
