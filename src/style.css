@@ -6703,3 +6703,29 @@ h1[tabindex="-1"]:focus {
     padding-inline: var(--s-2);
   }
 }
+
+/* Full box score on phones: the player column is just the photo (name stays for screen readers), tighter cells */
+@media (max-width: 640px) {
+  .full-box .fb-table {
+    min-width: 800px;
+  }
+
+  .full-box .fb-table .fb-pname {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .full-box .fb-table th,
+  .full-box .fb-table td {
+    padding-inline: var(--s-2);
+  }
+
+  .full-box .fb-table th[scope="row"],
+  .full-box .fb-table thead th:first-child {
+    padding-inline: var(--s-2);
+  }
+}

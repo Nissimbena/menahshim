@@ -248,7 +248,7 @@ function teamTable(team: FullBoxTeam, playerById: (id: string) => Player | undef
           })
           .join("");
     return `<tr${didNotPlay ? ' class="is-dnp"' : ""}>
-      <th scope="row"><span class="box-score__player">${media}<span>${num}<span dir="auto">${esc(p.name)}</span></span></span></th>
+      <th scope="row"><span class="box-score__player">${media}<span class="fb-pname">${num}<span dir="auto">${esc(p.name)}</span></span></span></th>
       ${cells}
     </tr>`;
   };
