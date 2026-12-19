@@ -13,6 +13,7 @@ export interface NavActions {
   onSignIn: () => void;
   onOpenScoringInfo: () => void;
   onOpenTimeKiller: () => void;
+  onOpenEuroCup: () => void;
   onOpenSportsHub: () => void;
   onCreateLeague: () => void;
   onOpenMyChallenges: () => void;
@@ -212,6 +213,7 @@ export class AppNav {
 
     const main: [IconName, string, () => void][] = [
       ["help", t("home.menu.scoringInfo"), go(this.actions.onOpenScoringInfo)],
+      ["trophy", t("home.menu.eurocup"), go(this.actions.onOpenEuroCup)],
       ["headphones", t("home.menu.timeKiller"), go(this.actions.onOpenTimeKiller)],
     ];
     if (SPORTS_HUB_ENABLED) main.push(["compass", t("home.menu.sportsWorld"), go(this.actions.onOpenSportsHub)]);

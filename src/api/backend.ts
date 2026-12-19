@@ -183,6 +183,54 @@ export async function getPlayerGames(): Promise<PlayerGameLine[]> {
   return res.json();
 }
 
+export interface EuroTeamRow {
+  code: string;
+  name: string;
+  fullName: string;
+  crest: string | null;
+  group: "A" | "B" | "C" | "D";
+  groupPosition: number;
+  played: number;
+  wins: number;
+  losses: number;
+  pointsFor: number;
+  pointsAgainst: number;
+  difference: number;
+  gamesLeft: number;
+  qualified: boolean;
+  isOurs: boolean;
+  /** "clinched" = a playoff place is mathematically safe; "eliminated" = out for sure; null = still open. */
+  status: "clinched" | "eliminated" | null;
+  overallRank: number;
+}
+
+export interface EuroEighthfinal {
+  id: string;
+  home: EuroTeamRow | null;
+  away: EuroTeamRow | null;
+  homeSlot: string;
+  awaySlot: string;
+}
+
+export interface EuroBracket {
+  updatedAt: string;
+  gamesPlayed: number;
+  gamesTotal: number;
+  groups: Record<string, EuroTeamRow[]>;
+  overall: EuroTeamRow[];
+  eighthfinals: EuroEighthfinal[];
+  quarterfinals: { id: string; from: string[] }[];
+  semifinals: { id: string; from: string[] }[];
+  qualifiersPerGroup: number;
+}
+
+// Public endpoint - the live EuroCup bracket (group tables + the 16 teams in the playoff places), cached a minute server-side.
+export async function getEuroCupBracket(): Promise<EuroBracket> {
+  const res = await fetch(`${API_BASE_URL}/eurocup/bracket`);
+  if (!res.ok) throw new Error(`API /eurocup/bracket failed (${res.status})`);
+  return res.json();
+}
+
 export interface ScoringRules {
   topStatPlayerPoints: number;
   topStatExactPoints: number;

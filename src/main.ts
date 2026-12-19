@@ -21,6 +21,7 @@ import { TimeKillerScreen } from "./media/TimeKillerScreen";
 import { PrivacyPolicyScreen } from "./privacy/PrivacyPolicyScreen";
 import { AboutScreen } from "./about/AboutScreen";
 import { RosterScreen } from "./roster/RosterScreen";
+import { EuroCupScreen } from "./eurocup/EuroCupScreen";
 import { PlayerScreen } from "./roster/PlayerScreen";
 import { CompareScreen } from "./roster/CompareScreen";
 import { loadPlayerGames } from "./roster/stats";
@@ -139,6 +140,7 @@ const nav = new AppNav({
   onSignIn: signIn,
   onOpenScoringInfo: () => navTo.scoring(),
   onOpenTimeKiller: () => navTo.timeKiller(),
+  onOpenEuroCup: () => navTo.eurocup(),
   onOpenSportsHub: () => navTo.sports(),
   onCreateLeague: () => createLeagueModal?.show(),
   onOpenMyChallenges: () => navTo.myChallenges(),
@@ -206,6 +208,7 @@ const navTo: Record<
   | "leagues"
   | "scoring"
   | "timeKiller"
+  | "eurocup"
   | "sports"
   | "myChallenges"
   | "admin"
@@ -219,6 +222,7 @@ const navTo: Record<
   leagues: () => {},
   scoring: () => {},
   timeKiller: () => {},
+  eurocup: () => {},
   sports: () => {},
   myChallenges: () => {},
   admin: () => {},
@@ -344,6 +348,7 @@ async function bootstrap() {
     onCompare: (player) => open(() => compareScreen.show(player), { tab: "roster", reshowOnLang: true }),
   });
   const compareScreen: CompareScreen = new CompareScreen(root("compare-root"), players, () => navTo.roster());
+  const euroCupScreen = new EuroCupScreen(root("eurocup-root"), () => navTo.home());
   const myChallengesScreen = new MyChallengesScreen(root("my-challenges-root"), goHome);
 
   const sportsHomeScreen = new SportsHomeScreen(
@@ -404,6 +409,7 @@ async function bootstrap() {
     privacyScreen,
     aboutScreen,
     rosterScreen,
+    euroCupScreen,
     playerScreen,
     compareScreen,
     myChallengesScreen,
@@ -421,6 +427,7 @@ async function bootstrap() {
     leagues: () => open(() => leaguesHub.show(), { tab: "leagues" }),
     scoring: () => open(() => scoringInfoScreen.show(), { tab: "more", reshowOnLang: true }),
     timeKiller: () => open(() => timeKillerScreen.show(), { tab: "more", reshowOnLang: true }),
+    eurocup: () => open(() => euroCupScreen.show(), { tab: "more", reshowOnLang: true }),
     sports: () => open(() => sportsHomeScreen.show(), { tab: "more" }),
     myChallenges: () => open(() => myChallengesScreen.show(), { tab: "leagues", reshowOnLang: true }),
     admin: () => open(() => adminScreen.show(), { tab: "more" }),
@@ -449,6 +456,7 @@ async function bootstrap() {
       )
       .catch((err) => console.warn("Could not open the player page:", err));
   } else if (urlParams.get("page") === "roster") navTo.roster();
+  else if (urlParams.get("page") === "eurocup") navTo.eurocup();
   else if (urlParams.get("page") === "compare") open(() => compareScreen.show(), { tab: "roster", reshowOnLang: true });
   const pair = (urlParams.get("compare") ?? "").split(",").map((id) => players.find((p) => p.id === id));
   if (pair[0] && pair[1]) open(() => compareScreen.show(pair[0], pair[1]), { tab: "roster", reshowOnLang: true });
