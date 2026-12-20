@@ -32,6 +32,13 @@ export interface Avg {
   fgPct: number | null;
   fg3Pct: number | null;
   ftPct: number | null;
+  /** Season totals, shown as made/attempted next to the percentages. */
+  fgmTotal: number;
+  fgaTotal: number;
+  fg3mTotal: number;
+  fg3aTotal: number;
+  ftmTotal: number;
+  ftaTotal: number;
   bestPts: number;
   totalPts: number;
 }
@@ -70,6 +77,12 @@ export function averages(lines: PlayerGameLine[]): Avg | null {
     fgPct: pct(fgm, fga),
     fg3Pct: pct(sum((l) => l.fg3m), sum((l) => l.fg3a)),
     ftPct: pct(sum((l) => l.ftm), sum((l) => l.fta)),
+    fgmTotal: fgm,
+    fgaTotal: fga,
+    fg3mTotal: sum((l) => l.fg3m),
+    fg3aTotal: sum((l) => l.fg3a),
+    ftmTotal: sum((l) => l.ftm),
+    ftaTotal: sum((l) => l.fta),
     bestPts: Math.max(...played.map((l) => l.pts)),
     totalPts: sum((l) => l.pts),
   };
