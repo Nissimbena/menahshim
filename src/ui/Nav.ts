@@ -6,7 +6,7 @@ import { logoSVG } from "../brand/Logo";
 import { icon, type IconName } from "./icons";
 import { el, esc, avatarHTML } from "./dom";
 
-export type TabId = "home" | "roster" | "leaderboard" | "leagues" | "more";
+export type TabId = "home" | "roster" | "leaderboard" | "eurocup" | "more";
 
 export interface NavActions {
   onTab: (tab: Exclude<TabId, "more">) => void;
@@ -14,6 +14,7 @@ export interface NavActions {
   onOpenScoringInfo: () => void;
   onOpenTimeKiller: () => void;
   onOpenEuroCup: () => void;
+  onOpenLeagues: () => void;
   onOpenSportsHub: () => void;
   onCreateLeague: () => void;
   onOpenMyChallenges: () => void;
@@ -27,7 +28,7 @@ const TABS: { id: TabId; icon: IconName; labelKey: string }[] = [
   { id: "home", icon: "home", labelKey: "nav.home" },
   { id: "roster", icon: "basketball", labelKey: "nav.roster" },
   { id: "leaderboard", icon: "chart", labelKey: "nav.leaderboard" },
-  { id: "leagues", icon: "users", labelKey: "nav.leagues" },
+  { id: "eurocup", icon: "trophy", labelKey: "nav.eurocup" },
   { id: "more", icon: "more", labelKey: "nav.more" },
 ];
 
@@ -213,7 +214,7 @@ export class AppNav {
 
     const main: [IconName, string, () => void][] = [
       ["help", t("home.menu.scoringInfo"), go(this.actions.onOpenScoringInfo)],
-      ["trophy", t("home.menu.eurocup"), go(this.actions.onOpenEuroCup)],
+      ["users", t("nav.leagues"), go(this.actions.onOpenLeagues)],
       ["headphones", t("home.menu.timeKiller"), go(this.actions.onOpenTimeKiller)],
     ];
     if (SPORTS_HUB_ENABLED) main.push(["compass", t("home.menu.sportsWorld"), go(this.actions.onOpenSportsHub)]);
