@@ -113,7 +113,10 @@ const TEAM_PRESETS = {
  */
 export class PredictionScreen {
   private container: HTMLElement;
+  /** Players offered in the pickers (current squad only). */
   private players: Player[];
+  /** Everyone, including players who left - used to show names in saved predictions. */
+  private allPlayers: Player[];
   private onBack: () => void;
   private onSubmitted?: () => void;
 
@@ -147,13 +150,15 @@ export class PredictionScreen {
     onSubmitted?: () => void,
   ) {
     this.container = container;
-    this.players = players;
+    this.allPlayers = players;
+    this.players = players.filter((p) => p.active !== false);
     this.onBack = onBack;
     this.onSubmitted = onSubmitted;
   }
 
   setPlayers(players: Player[]) {
-    this.players = players;
+    this.allPlayers = players;
+    this.players = players.filter((p) => p.active !== false);
   }
 
   async show(game: ScheduleGame) {
@@ -281,7 +286,7 @@ export class PredictionScreen {
   }
 
   private playerById(id: string): Player | undefined {
-    return this.players.find((p) => p.id === id);
+    return this.allPlayers.find((p) => p.id === id);
   }
 
   // ---------------------------------------------------------------- shell

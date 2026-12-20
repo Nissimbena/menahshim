@@ -12,6 +12,8 @@ export interface Player {
   photoUrl: string | null;
   height: number | null;
   birthDate: string | null; // DD/MM/YYYY
+  /** False once the player has left the squad (kept so old predictions still show his name). */
+  active?: boolean;
 }
 
 /**
