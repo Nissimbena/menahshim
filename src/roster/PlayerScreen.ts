@@ -123,9 +123,9 @@ export class PlayerScreen {
     wrap.appendChild(bigList);
 
     const small: [string, string][] = [
-      [t("roster.m.fg"), `${fmt(a.fgPct, 0, true)} <small>${fmt(a.fgm)}/${fmt(a.fga)}</small>`],
-      [t("roster.m.three"), `${fmt(a.fg3Pct, 0, true)} <small>${fmt(a.fg3m)}/${fmt(a.fg3a)}</small>`],
-      [t("roster.m.ft"), `${fmt(a.ftPct, 0, true)} <small>${fmt(a.ftm)}/${fmt(a.fta)}</small>`],
+      [t("roster.m.fg"), `${fmt(a.fgPct, 0, true)} <small>${a.fgmTotal}/${a.fgaTotal}</small>`],
+      [t("roster.m.three"), `${fmt(a.fg3Pct, 0, true)} <small>${a.fg3mTotal}/${a.fg3aTotal}</small>`],
+      [t("roster.m.ft"), `${fmt(a.ftPct, 0, true)} <small>${a.ftmTotal}/${a.ftaTotal}</small>`],
       [t("roster.m.eff"), fmt(a.eff)],
       [t("roster.m.tov"), fmt(a.tov)],
       [t("roster.m.pm"), a.plusMinus == null ? "–" : `<bdi>${a.plusMinus > 0 ? "+" : ""}${fmt(a.plusMinus)}</bdi>`],
