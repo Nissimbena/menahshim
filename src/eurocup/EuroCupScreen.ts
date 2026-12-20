@@ -5,7 +5,7 @@ import { icon } from "../ui/icons";
 import { el, esc } from "../ui/dom";
 import { euroFlagUrl, euroTeamName } from "./teamNames";
 
-const POLL_MS = 60_000;
+const POLL_MS = 5 * 60_000;
 
 type Round = "eighth" | "qf" | "sf" | "final";
 
