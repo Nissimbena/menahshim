@@ -335,7 +335,7 @@ async function bootstrap() {
   const timeKillerScreen = new TimeKillerScreen(root("time-killer-root"), goHome);
   const privacyScreen = new PrivacyPolicyScreen(root("privacy-root"), goHome);
   const aboutScreen = new AboutScreen(root("about-root"), goHome);
-  const rosterScreen: RosterScreen = new RosterScreen(root("roster-root"), players, {
+  const rosterScreen: RosterScreen = new RosterScreen(root("roster-root"), players.filter((p) => p.active !== false), {
     onBack: goHome,
     onOpenPlayer: (player, lines) => open(() => playerScreen.show(player, lines), { tab: "roster", reshowOnLang: true }),
     onCompare: () => open(() => compareScreen.show(), { tab: "roster", reshowOnLang: true }),
@@ -348,7 +348,7 @@ async function bootstrap() {
     },
     onCompare: (player) => open(() => compareScreen.show(player), { tab: "roster", reshowOnLang: true }),
   });
-  const compareScreen: CompareScreen = new CompareScreen(root("compare-root"), players, () => navTo.roster());
+  const compareScreen: CompareScreen = new CompareScreen(root("compare-root"), players.filter((p) => p.active !== false), () => navTo.roster());
   const euroCupScreen = new EuroCupScreen(root("eurocup-root"), () => navTo.home());
   const myChallengesScreen = new MyChallengesScreen(root("my-challenges-root"), goHome);
 
