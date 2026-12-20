@@ -3,14 +3,24 @@ import { getLang, t } from "../i18n/i18n";
 import { screenHeader, skeleton, emptyState } from "../ui/ScreenHeader";
 import { icon } from "../ui/icons";
 import { el, esc } from "../ui/dom";
-import { euroTeamName } from "./teamNames";
+import { euroFlagUrl, euroTeamName } from "./teamNames";
 
 const POLL_MS = 60_000;
 
+type Round = "eighth" | "qf" | "sf" | "final";
+
+interface Slot {
+  id: string;
+  /** Series that feed this one (empty for the Eighthfinals). */
+  from: string[];
+  home: EuroTeamRow | null;
+  away: EuroTeamRow | null;
+}
+
 /**
- * EuroCup live bracket: the 16 teams in the playoff places right now, paired as the Eighthfinals
- * would be if the regular season ended this minute. Each team shows its overall EuroCup rank in
- * brackets. Refreshes itself every minute while the screen is open.
+ * EuroCup live bracket: the 16 teams in the playoff places right now, laid out as a real
+ * Eighthfinals -> Final tree, with each team's overall EuroCup rank in brackets.
+ * Refreshes itself every minute while the screen is open.
  */
 export class EuroCupScreen {
   private container: HTMLElement;
@@ -78,6 +88,10 @@ export class EuroCupScreen {
   }
 
   private render() {
+    // Keep the bracket's own scroll position across the minute-by-minute refresh.
+    const scroller = this.container.querySelector<HTMLElement>(".bkt-scroll");
+    const keep = scroller ? { left: scroller.scrollLeft, top: scroller.scrollTop } : null;
+
     this.container.innerHTML = "";
     const page = el("div", "screen screen--wide eurocup");
     page.appendChild(screenHeader({ title: t("eurocup.title"), subtitle: t("eurocup.subtitle"), onBack: this.onBack }));
@@ -90,80 +104,109 @@ export class EuroCupScreen {
     }
 
     page.appendChild(this.statusBar(data));
-    page.appendChild(this.eighthfinals(data));
-    page.appendChild(this.pathAhead(data));
+    page.appendChild(this.bracket(data));
     page.appendChild(this.groups(data));
     page.appendChild(el("p", "eurocup__note", esc(t("eurocup.overallHint"))));
     this.container.appendChild(page);
+
+    const next = this.container.querySelector<HTMLElement>(".bkt-scroll");
+    if (next && keep) {
+      next.scrollLeft = keep.left;
+      next.scrollTop = keep.top;
+    }
   }
 
   private statusBar(data: EuroBracket): HTMLElement {
     const pct = data.gamesTotal ? Math.round((data.gamesPlayed / data.gamesTotal) * 100) : 0;
-    const bar = el(
+    const progress = esc(t("eurocup.progress", { played: data.gamesPlayed, total: data.gamesTotal }));
+    return el(
       "div",
       "eurocup__status",
       `<span class="eurocup__live"><span class="eurocup__pulse" aria-hidden="true"></span>${esc(t("eurocup.live"))}</span>
        <span class="eurocup__stamp">${esc(t("eurocup.updated", { time: this.timeLabel() }))}</span>
-       <span class="eurocup__progress" role="img" aria-label="${esc(t("eurocup.progress", { played: data.gamesPlayed, total: data.gamesTotal }))}">
+       <span class="eurocup__progress" role="img" aria-label="${progress}">
          <span class="eurocup__progress-bar" style="width:${pct}%"></span>
        </span>
-       <span class="eurocup__progress-label">${esc(t("eurocup.progress", { played: data.gamesPlayed, total: data.gamesTotal }))}</span>`,
+       <span class="eurocup__progress-label">${progress}</span>`,
     );
-    return bar;
   }
 
-  private eighthfinals(data: EuroBracket): HTMLElement {
+  private bracket(data: EuroBracket): HTMLElement {
     const sec = el("section", "eurocup__section");
     sec.appendChild(el("h2", "eurocup__h", esc(t("eurocup.eighthTitle"))));
     sec.appendChild(el("p", "eurocup__hint", esc(t("eurocup.eighthHint"))));
-    const grid = el("div", "eurocup__grid");
-    data.eighthfinals.forEach((f) => grid.appendChild(this.seriesCard(f)));
-    sec.appendChild(grid);
+
+    const rounds: { key: Round; slots: Slot[] }[] = [
+      { key: "eighth", slots: data.eighthfinals.map((f: EuroEighthfinal) => ({ id: f.id, from: [], home: f.home, away: f.away })) },
+      { key: "qf", slots: data.quarterfinals.map((q) => ({ id: q.id, from: q.from, home: null, away: null })) },
+      { key: "sf", slots: data.semifinals.map((s) => ({ id: s.id, from: s.from, home: null, away: null })) },
+      { key: "final", slots: [{ id: "F", from: data.semifinals.map((s) => s.id), home: null, away: null }] },
+    ];
+
+    const scroller = el("div", "bkt-scroll");
+    scroller.tabIndex = 0;
+    scroller.setAttribute("role", "region");
+    scroller.setAttribute("aria-label", t("eurocup.eighthTitle"));
+    const tree = el("div", "bkt");
+    const rtl = document.documentElement.dir === "rtl";
+
+    rounds.forEach((round, ri) => {
+      const col = el("div", `bkt-col bkt-col--${round.key}`);
+      col.appendChild(
+        el(
+          "div",
+          "bkt-col__head",
+          `<span class="bkt-col__t">${esc(t(`eurocup.round.${round.key}`))}</span><span class="bkt-col__d">${esc(t(`eurocup.dates.${round.key}`))}</span>`,
+        ),
+      );
+      const body = el("div", "bkt-col__body");
+      round.slots.forEach((slot, i) => {
+        const cell = el("div", `bkt-slot${ri < rounds.length - 1 ? (i % 2 === 0 ? " bkt-slot--top" : " bkt-slot--bottom") : ""}${ri > 0 ? " bkt-slot--in" : ""}`);
+        cell.appendChild(this.seriesCard(round.key, slot, rtl));
+        if (ri < rounds.length - 1) cell.append(el("span", "bkt-out"), el("span", "bkt-join"));
+        if (ri > 0) cell.appendChild(el("span", "bkt-in"));
+        body.appendChild(cell);
+      });
+      col.appendChild(body);
+      tree.appendChild(col);
+    });
+
+    scroller.appendChild(tree);
+    sec.appendChild(scroller);
     return sec;
   }
 
-  private seriesCard(f: EuroEighthfinal): HTMLElement {
-    const card = el("article", "ec-series");
-    if (f.home?.isOurs || f.away?.isOurs) card.classList.add("is-ours");
-    card.appendChild(
-      el(
-        "div",
-        "ec-series__head",
-        `<span class="ec-series__id">${esc(t("eurocup.eighth", { id: f.id }))}</span>`,
-      ),
-    );
-    card.appendChild(this.teamRow(f.home, true));
-    card.appendChild(el("div", "ec-series__vs", "VS"));
-    card.appendChild(this.teamRow(f.away, false));
+  private seriesCard(round: Round, slot: Slot, rtl: boolean): HTMLElement {
+    const card = el("article", `bkt-card${rtl ? " bkt-card--rtl" : ""}`);
+    const ours = slot.home?.isOurs || slot.away?.isOurs;
+    if (ours) card.classList.add("is-ours");
+
+    const title =
+      round === "eighth" ? t("eurocup.eighth", { id: slot.id }) : round === "qf" ? t("eurocup.qf", { id: slot.id }) : round === "sf" ? t("eurocup.sf", { id: slot.id }) : t("eurocup.final");
+    card.appendChild(el("div", "bkt-card__head", esc(title)));
+
+    if (round === "eighth") {
+      card.appendChild(this.teamRow(slot.home, true));
+      card.appendChild(this.teamRow(slot.away, false));
+    } else {
+      const feeder: Round = round === "qf" ? "eighth" : round === "sf" ? "qf" : "sf";
+      slot.from.forEach((id) => card.appendChild(el("div", "bkt-team bkt-team--tbd", esc(t(`eurocup.tbd.${feeder}`, { id })))));
+    }
     return card;
   }
 
   private teamRow(team: EuroTeamRow | null, home: boolean): HTMLElement {
-    if (!team) return el("div", "ec-team ec-team--empty", "—");
-    const row = el("div", `ec-team${team.isOurs ? " is-ours" : ""}${home ? " is-home" : ""}`);
-    const name = euroTeamName(team.code, team.name);
+    if (!team) return el("div", "bkt-team bkt-team--tbd", "—");
+    const row = el("div", `bkt-team${team.isOurs ? " is-ours" : ""}`);
+    const flag = euroFlagUrl(team.code, 40);
+    const dot = team.status === "clinched" ? `<span class="ec-dot ec-dot--clinched" title="${esc(t("eurocup.clinched"))}"></span>` : "";
     row.innerHTML = `${crest(team)}
-      <span class="ec-team__main">
-        <span class="ec-team__name" dir="auto">${esc(name)} <bdi class="ec-rank num" dir="ltr">(${team.overallRank})</bdi></span>
-        <span class="ec-team__meta"><span>${esc(t("eurocup.posInGroup", { n: team.groupPosition, g: team.group }))}</span><bdi dir="ltr">${team.wins}–${team.losses}</bdi></span>
+      <span class="bkt-team__main">
+        <span class="bkt-team__name" dir="auto">${esc(euroTeamName(team.code, team.name))} <bdi class="ec-rank num" dir="ltr">(${team.overallRank})</bdi>${dot}</span>
+        <span class="bkt-team__meta">${home ? `<span class="bkt-home" title="${esc(t("eurocup.home"))}">${icon("home", { size: "sm" })}</span>` : ""}<span>${esc(t("eurocup.posInGroup", { n: team.groupPosition, g: team.group }))}</span><bdi dir="ltr">${team.wins}–${team.losses}</bdi></span>
       </span>
-      <span class="ec-team__tags">${home ? `<span class="ec-tag ec-tag--home" title="${esc(t("eurocup.home"))}">${icon("home", { size: "sm" })}</span>` : ""}${
-        team.status === "clinched" ? `<span class="ec-tag ec-tag--ok">${esc(t("eurocup.clinched"))}</span>` : ""
-      }</span>`;
+      ${flag ? `<img class="ec-flag" src="${esc(flag)}" alt="" width="20" height="15" loading="lazy" decoding="async" />` : ""}`;
     return row;
-  }
-
-  private pathAhead(data: EuroBracket): HTMLElement {
-    const sec = el("section", "eurocup__section");
-    sec.appendChild(el("h2", "eurocup__h", esc(t("eurocup.path"))));
-    const list = el("div", "ec-path");
-    const chip = (title: string, sub: string) =>
-      list.appendChild(el("div", "ec-path__item", `<span class="ec-path__t">${esc(title)}</span><span class="ec-path__s">${esc(sub)}</span>`));
-    data.quarterfinals.forEach((q) => chip(t("eurocup.qf", { id: q.id }), t("eurocup.winnerOf", { a: q.from[0], b: q.from[1] })));
-    data.semifinals.forEach((s) => chip(t("eurocup.sf", { id: s.id }), t("eurocup.winnerOfQf", { a: s.from[0], b: s.from[1] })));
-    chip(t("eurocup.final"), t("eurocup.winnersOfSf"));
-    sec.appendChild(list);
-    return sec;
   }
 
   private groups(data: EuroBracket): HTMLElement {
@@ -191,8 +234,9 @@ export class EuroCupScreen {
           const dot = team.status
             ? `<span class="ec-dot ec-dot--${team.status}" title="${esc(t(team.status === "clinched" ? "eurocup.clinched" : "eurocup.eliminated"))}"></span>`
             : "";
+          const flag = euroFlagUrl(team.code, 40);
           r.innerHTML = `<span class="ec-group__pos num">${team.groupPosition}</span>
-            <span class="ec-group__team">${crest(team, "sm")}<span class="ec-group__name" dir="auto">${esc(euroTeamName(team.code, team.name))} <bdi class="ec-rank num" dir="ltr">(${team.overallRank})</bdi></span>${dot}</span>
+            <span class="ec-group__team">${crest(team, "sm")}<span class="ec-group__name" dir="auto">${esc(euroTeamName(team.code, team.name))} <bdi class="ec-rank num" dir="ltr">(${team.overallRank})</bdi></span>${dot}${flag ? `<img class="ec-flag" src="${esc(flag)}" alt="" width="20" height="15" loading="lazy" decoding="async" />` : ""}</span>
             <span class="ec-group__c num" dir="ltr">${team.wins}–${team.losses}</span>
             <span class="ec-group__c num" dir="ltr">${team.difference > 0 ? "+" : ""}${team.difference}</span>`;
           card.appendChild(r);

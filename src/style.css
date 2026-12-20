@@ -6822,93 +6822,197 @@ h1[tabindex="-1"]:focus {
   font-size: 13px;
 }
 
-.eurocup__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--s-3);
+/* ---- Bracket tree: scrolls in both directions ---- */
+
+.bkt-scroll {
+  overflow: auto;
+  max-height: 80vh;
+  direction: ltr;
+  padding: var(--s-2);
+  border-radius: var(--r-md);
+  background: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
-@media (min-width: 720px) {
-  .eurocup__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.bkt {
+  --bkt-card-w: 250px;
+  --bkt-gap: 40px;
+  --bkt-slot-h: 156px;
+  --bkt-line: var(--glass-edge);
+  display: flex;
+  gap: var(--bkt-gap);
+  width: max-content;
+  direction: ltr;
 }
 
-.ec-series {
+.bkt-col {
   display: flex;
   flex-direction: column;
-  gap: var(--s-1);
-  padding: var(--s-3);
+  width: var(--bkt-card-w);
+  flex: 0 0 auto;
+}
+
+.bkt-col__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-block-end: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-solid);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  text-align: center;
+}
+
+.bkt-col__t {
+  font-weight: 700;
+  font-size: var(--t-small);
+}
+
+.bkt-col__d {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.bkt-col__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.bkt-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-height: var(--bkt-slot-h);
+  padding-block: 6px;
+}
+
+.bkt-slot > .bkt-card {
+  width: 100%;
+}
+
+/* Connector stubs: out = to the right of the card, in = to its left, join = the vertical joiner. */
+.bkt-out,
+.bkt-in {
+  position: absolute;
+  top: 50%;
+  width: calc(var(--bkt-gap) / 2);
+  border-top: 2px solid var(--bkt-line);
+}
+
+.bkt-out {
+  right: calc(var(--bkt-gap) / -2);
+  left: auto;
+}
+
+.bkt-in {
+  left: calc(var(--bkt-gap) / -2);
+  right: auto;
+}
+
+.bkt-join {
+  position: absolute;
+  right: calc(var(--bkt-gap) / -2);
+  width: 0;
+  border-right: 2px solid var(--bkt-line);
+}
+
+.bkt-slot--top .bkt-join {
+  top: 50%;
+  bottom: 0;
+}
+
+.bkt-slot--bottom .bkt-join {
+  top: 0;
+  bottom: 50%;
+}
+
+.bkt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--s-2);
   border-radius: var(--r-md);
   background: var(--surface-1);
   box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-edge);
 }
 
-.ec-series.is-ours {
+.bkt-card--rtl {
+  direction: rtl;
+}
+
+.bkt-card.is-ours {
   box-shadow: inset 0 0 0 2px var(--red-line);
   background: linear-gradient(var(--red-tint), var(--red-tint)), var(--surface-1);
 }
 
-.ec-series__head {
-  display: flex;
-  justify-content: space-between;
-  margin-block-end: var(--s-1);
-}
-
-.ec-series__id {
-  font-size: var(--t-label);
+.bkt-card__head {
+  padding-inline: var(--s-1);
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--text-3);
 }
 
-.ec-series__vs {
-  align-self: center;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--text-3);
-}
-
-.ec-team {
+.bkt-team {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-2);
+  gap: var(--s-2);
+  min-width: 0;
+  padding: 6px var(--s-2);
   border-radius: var(--r-sm);
   background: var(--ink-2);
-  min-width: 0;
 }
 
-.ec-team.is-ours {
+.bkt-team.is-ours {
   background: var(--red-tint);
   box-shadow: inset 0 0 0 1px var(--red-line);
 }
 
-.ec-team--empty {
+.bkt-team--tbd {
   justify-content: center;
+  min-height: 40px;
   color: var(--text-3);
+  font-size: 13px;
+  text-align: center;
 }
 
-.ec-team__main {
+.bkt-team__main {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.ec-team__name {
+.bkt-team__name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
   font-weight: 700;
+  font-size: 14px;
   line-height: var(--lh-tight);
-  overflow-wrap: anywhere;
 }
 
-.ec-team__meta {
+.bkt-team__meta {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 0 var(--s-2);
   font-size: 12px;
   color: var(--text-3);
+}
+
+.bkt-home {
+  display: inline-flex;
+  color: var(--text-2);
 }
 
 .ec-rank {
@@ -6918,33 +7022,13 @@ h1[tabindex="-1"]:focus {
   white-space: nowrap;
 }
 
-.ec-team__tags {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+.ec-flag {
   flex: 0 0 auto;
-}
-
-.ec-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 8px;
-  border-radius: var(--r-full);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.ec-tag--ok {
-  background: var(--success-tint);
-  color: var(--success);
-}
-
-.ec-tag--home {
-  padding: 2px 6px;
-  background: var(--glass-pill);
-  color: var(--text-2);
+  width: 20px;
+  height: 15px;
+  border-radius: 2px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .ec-crest {
@@ -6953,8 +7037,8 @@ h1[tabindex="-1"]:focus {
 }
 
 .ec-crest--md {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
 }
 
 .ec-crest--sm {
@@ -6972,32 +7056,7 @@ h1[tabindex="-1"]:focus {
   font-weight: 700;
 }
 
-.ec-path {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: var(--s-2);
-  margin-block-start: var(--s-3);
-}
-
-.ec-path__item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--s-3);
-  border-radius: var(--r-sm);
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.ec-path__t {
-  font-weight: 700;
-  font-size: var(--t-small);
-}
-
-.ec-path__s {
-  font-size: 12px;
-  color: var(--text-3);
-}
+/* ---- Group tables ---- */
 
 .eurocup__groups {
   display: grid;
@@ -7077,6 +7136,7 @@ h1[tabindex="-1"]:focus {
 
 .ec-group__name {
   min-width: 0;
+  flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

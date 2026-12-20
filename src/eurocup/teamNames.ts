@@ -39,3 +39,16 @@ const HEBREW: Record<string, string> = {
 export function euroTeamName(code: string, englishName: string): string {
   return getLang() === "en" ? englishName : (HEBREW[code] ?? englishName);
 }
+
+/** ISO 3166-1 alpha-2 country of each club. */
+const COUNTRY: Record<string, string> = {
+  JER: "il", ARI: "gr", PAO: "gr", LEM: "fr", BOU: "fr", LJU: "si", TRT: "it", NAP: "it", VNC: "it", MRO: "it",
+  TRN: "it", BCR: "it", RTK: "de", ULM: "de", NIN: "de", FRA: "de", RIG: "lv", BGS: "es", MAN: "es", TNF: "es",
+  BAH: "tr", BUR: "tr", TTK: "tr", LKB: "lt", KLA: "lt", SIA: "lt", BOS: "ba", BLK: "bg", BUD: "me", LLI: "gb",
+  WRO: "pl", CLU: "ro",
+};
+
+export function euroFlagUrl(code: string, width: 40 | 80 = 40): string | null {
+  const iso = COUNTRY[code];
+  return iso ? `https://flagcdn.com/w${width}/${iso}.png` : null;
+}
