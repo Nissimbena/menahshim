@@ -20,7 +20,7 @@ import {
 import { auth, onAuthChange, type User } from "../firebase/firebase";
 import { isRunningStandalone } from "../pwa/InstallPrompt";
 import { t, tDynamic, getLang, setLang } from "../i18n/i18n";
-import { CHALLENGE_FEATURE_ENABLED, WHATSAPP_GROUP_URL } from "../config/GameConfig";
+import { CHALLENGE_FEATURE_ENABLED, KSP_AFFILIATE_URL, WHATSAPP_GROUP_URL } from "../config/GameConfig";
 import { icon } from "../ui/icons";
 import { el, esc, shortDate, ltr, opponentOf } from "../ui/dom";
 import { rankList } from "../ui/RankList";
@@ -904,6 +904,23 @@ export class HomeScreen {
     wa.rel = "noopener noreferrer";
     wa.setAttribute("aria-label", t("home.whatsappGroup.label"));
     inner.appendChild(wa);
+
+    const ksp = el(
+      "a",
+      "card wa-card ksp-card",
+      `<span class="ksp-card__logo"><img src="logos/ksp.png" alt="KSP" width="64" height="27" loading="lazy" /></span>
+       <span class="list-row__main">
+         <span class="list-row__title">${t("home.ksp.title")}</span>
+         <span class="list-row__meta">${t("home.ksp.text")}</span>
+         <span class="ksp-card__disclosure">${t("home.ksp.disclosure")}</span>
+       </span>
+       ${icon("external", { size: "sm", className: "c-3" })}`,
+    );
+    ksp.href = KSP_AFFILIATE_URL;
+    ksp.target = "_blank";
+    ksp.rel = "sponsored nofollow noopener noreferrer";
+    ksp.addEventListener("click", () => trackLinkEvent("ksp_affiliate_home"));
+    inner.appendChild(ksp);
 
     const links = el("nav", "home-footer__links");
     links.setAttribute("aria-label", t("home.footer.label"));

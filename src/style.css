@@ -7156,3 +7156,25 @@ h1[tabindex="-1"]:focus {
 .ec-dot--eliminated {
   background: var(--danger);
 }
+/* KSP affiliate card (footer) */
+.ksp-card__logo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 72px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+
+.ksp-card__logo img {
+  width: 64px;
+  height: auto;
+}
+
+.ksp-card__disclosure {
+  display: block;
+  margin-block-start: 2px;
+  font-size: 11px;
+  color: var(--on-ink-3);
+}
