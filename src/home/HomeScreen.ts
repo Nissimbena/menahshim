@@ -21,6 +21,7 @@ import { auth, onAuthChange, type User } from "../firebase/firebase";
 import { isRunningStandalone } from "../pwa/InstallPrompt";
 import { t, tDynamic, getLang, setLang } from "../i18n/i18n";
 import { CHALLENGE_FEATURE_ENABLED, KSP_AFFILIATE_URL, WHATSAPP_GROUP_URL } from "../config/GameConfig";
+import { track } from "../analytics";
 import { icon } from "../ui/icons";
 import { el, esc, shortDate, ltr, opponentOf } from "../ui/dom";
 import { rankList } from "../ui/RankList";
@@ -258,7 +259,11 @@ export class HomeScreen {
     if (last) grid.appendChild(last);
     grid.appendChild(this.currentUser ? this.renderPersonalStrip() : this.renderSignInCard());
     grid.appendChild(this.renderSchedule());
-    grid.appendChild(this.renderLeadersPreview());
+    // The leaderboard and the KSP card share one column so the card sits right under the table.
+    const side = el("div", "home-side");
+    side.appendChild(this.renderLeadersPreview());
+    side.appendChild(this.renderKspCard());
+    grid.appendChild(side);
     page.appendChild(grid);
 
     this.container.appendChild(this.renderTicker());
@@ -883,6 +888,28 @@ export class HomeScreen {
     return section;
   }
 
+  // KSP affiliate link: counted in our link-click stats and in PostHog (event ksp_click).
+  private renderKspCard(): HTMLElement {
+    const ksp = el(
+      "a",
+      "card ksp-card",
+      `<span class="ksp-card__logo"><img src="logos/ksp.png" alt="KSP" width="64" height="27" loading="lazy" /></span>
+       <span class="list-row__main">
+         <span class="list-row__title">${t("home.ksp.title")}</span>
+         <span class="list-row__meta">${t("home.ksp.text")}</span>
+       </span>
+       ${icon("external", { size: "sm", className: "c-3" })}`,
+    );
+    ksp.href = KSP_AFFILIATE_URL;
+    ksp.target = "_blank";
+    ksp.rel = "sponsored nofollow noopener noreferrer";
+    ksp.addEventListener("click", () => {
+      trackLinkEvent("ksp_affiliate_home");
+      track("ksp_click", { placement: "home", signed_in: !!this.currentUser });
+    });
+    return ksp;
+  }
+
   // ---- 6. Footer ----
   private renderFooter(): HTMLElement {
     const footer = el("footer", "site-footer");
@@ -904,23 +931,6 @@ export class HomeScreen {
     wa.rel = "noopener noreferrer";
     wa.setAttribute("aria-label", t("home.whatsappGroup.label"));
     inner.appendChild(wa);
-
-    const ksp = el(
-      "a",
-      "card wa-card ksp-card",
-      `<span class="ksp-card__logo"><img src="logos/ksp.png" alt="KSP" width="64" height="27" loading="lazy" /></span>
-       <span class="list-row__main">
-         <span class="list-row__title">${t("home.ksp.title")}</span>
-         <span class="list-row__meta">${t("home.ksp.text")}</span>
-         <span class="ksp-card__disclosure">${t("home.ksp.disclosure")}</span>
-       </span>
-       ${icon("external", { size: "sm", className: "c-3" })}`,
-    );
-    ksp.href = KSP_AFFILIATE_URL;
-    ksp.target = "_blank";
-    ksp.rel = "sponsored nofollow noopener noreferrer";
-    ksp.addEventListener("click", () => trackLinkEvent("ksp_affiliate_home"));
-    inner.appendChild(ksp);
 
     const links = el("nav", "home-footer__links");
     links.setAttribute("aria-label", t("home.footer.label"));

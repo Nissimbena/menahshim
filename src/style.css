@@ -7156,7 +7156,33 @@ h1[tabindex="-1"]:focus {
 .ec-dot--eliminated {
   background: var(--danger);
 }
-/* KSP affiliate card (footer) */
+/* KSP affiliate card (under the leaderboard) */
+.home-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .home-grid > .home-side {
+    grid-column: span 4;
+  }
+}
+
+.ksp-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  text-decoration: none;
+  color: inherit;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.ksp-card:hover {
+  background: var(--surface-2);
+}
+
 .ksp-card__logo {
   display: grid;
   place-items: center;
@@ -7170,11 +7196,4 @@ h1[tabindex="-1"]:focus {
 .ksp-card__logo img {
   width: 64px;
   height: auto;
-}
-
-.ksp-card__disclosure {
-  display: block;
-  margin-block-start: 2px;
-  font-size: 11px;
-  color: var(--on-ink-3);
 }
