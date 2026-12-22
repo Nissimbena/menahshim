@@ -212,11 +212,21 @@ export interface EuroEighthfinal {
   awaySlot: string;
 }
 
+export interface EuroRemainingMatch {
+  id: string;
+  round: number;
+  utcDate: string | null;
+  home: string;
+  away: string;
+}
+
 export interface EuroBracket {
   updatedAt: string;
   gamesPlayed: number;
   gamesTotal: number;
   groups: Record<string, EuroTeamRow[]>;
+  /** Regular-season games still to play, per group (group stage only). */
+  remaining?: Record<string, EuroRemainingMatch[]>;
   overall: EuroTeamRow[];
   eighthfinals: EuroEighthfinal[];
   quarterfinals: { id: string; from: string[] }[];
