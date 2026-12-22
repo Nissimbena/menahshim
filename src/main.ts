@@ -457,7 +457,10 @@ async function bootstrap() {
       )
       .catch((err) => console.warn("Could not open the player page:", err));
   } else if (urlParams.get("page") === "roster") navTo.roster();
-  else if (urlParams.get("page") === "eurocup") navTo.eurocup();
+  else if (urlParams.get("page") === "eurocup") {
+    if (urlParams.get("view") === "odds") euroCupScreen.setView("odds");
+    navTo.eurocup();
+  }
   else if (urlParams.get("page") === "compare") open(() => compareScreen.show(), { tab: "roster", reshowOnLang: true });
   const pair = (urlParams.get("compare") ?? "").split(",").map((id) => players.find((p) => p.id === id));
   if (pair[0] && pair[1]) open(() => compareScreen.show(pair[0], pair[1]), { tab: "roster", reshowOnLang: true });

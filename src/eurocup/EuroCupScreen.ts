@@ -4,6 +4,7 @@ import { screenHeader, skeleton, emptyState } from "../ui/ScreenHeader";
 import { icon } from "../ui/icons";
 import { el, esc } from "../ui/dom";
 import { euroFlagUrl, euroTeamName } from "./teamNames";
+import { EuroCupOdds } from "./EuroCupOdds";
 
 const POLL_MS = 5 * 60_000;
 
@@ -29,6 +30,8 @@ export class EuroCupScreen {
   private failed = false;
   private timer: number | null = null;
   private visible = false;
+  private view: "bracket" | "odds" = "bracket";
+  private odds = new EuroCupOdds();
 
   constructor(container: HTMLElement, onBack: () => void) {
     this.container = container;
@@ -91,6 +94,7 @@ export class EuroCupScreen {
     // Keep the bracket's own scroll position across the minute-by-minute refresh.
     const scroller = this.container.querySelector<HTMLElement>(".bkt-scroll");
     const keep = scroller ? { left: scroller.scrollLeft, top: scroller.scrollTop } : null;
+    const pageY = window.scrollY;
 
     this.container.innerHTML = "";
     const page = el("div", "screen screen--wide eurocup");
@@ -103,10 +107,16 @@ export class EuroCupScreen {
       return;
     }
 
+    page.appendChild(this.viewTabs());
     page.appendChild(this.statusBar(data));
-    page.appendChild(this.bracket(data));
-    page.appendChild(this.groups(data));
-    page.appendChild(el("p", "eurocup__note", esc(t("eurocup.overallHint"))));
+    if (this.view === "odds") {
+      this.odds.setData(data);
+      page.appendChild(this.odds.root);
+    } else {
+      page.appendChild(this.bracket(data));
+      page.appendChild(this.groups(data));
+      page.appendChild(el("p", "eurocup__note", esc(t("eurocup.overallHint"))));
+    }
     this.container.appendChild(page);
 
     const next = this.container.querySelector<HTMLElement>(".bkt-scroll");
@@ -114,6 +124,33 @@ export class EuroCupScreen {
       next.scrollLeft = keep.left;
       next.scrollTop = keep.top;
     }
+    if (pageY) window.scrollTo({ top: pageY });
+  }
+
+  /** Opens the screen on the odds calculator (deep link ?page=eurocup&view=odds). */
+  setView(view: "bracket" | "odds") {
+    this.view = view;
+  }
+
+  private viewTabs(): HTMLElement {
+    const seg = el("div", "segmented eurocup__tabs");
+    seg.setAttribute("role", "group");
+    ([
+      ["bracket", t("eurocup.tab.bracket")],
+      ["odds", t("eurocup.tab.odds")],
+    ] as const).forEach(([view, label]) => {
+      const b = el("button", "segmented__btn");
+      b.type = "button";
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(this.view === view));
+      b.addEventListener("click", () => {
+        if (this.view === view) return;
+        this.view = view;
+        this.render();
+      });
+      seg.appendChild(b);
+    });
+    return seg;
   }
 
   private statusBar(data: EuroBracket): HTMLElement {
