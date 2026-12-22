@@ -13,7 +13,6 @@ import {
 import { euroFlagUrl, euroTeamName, isTurkishClub } from "./teamNames";
 
 const GROUPS = ["A", "B", "C", "D"];
-const STAGES = ["eighth", "qf", "sf", "final"] as const;
 
 /**
  * "Do we meet a Turkish team?" - the remaining group games with a winner picker per game, a live table of the
@@ -152,45 +151,11 @@ export class EuroCupOdds {
       `<h2 class="odds-hero__title">${esc(t("odds.title"))}</h2>
        <p class="odds-hero__label">${esc(t("odds.hero.label"))}</p>
        <p class="odds-hero__big num" dir="ltr">${fmtPct(res.ours.anyTurkish)}</p>
-       <div class="odds-chips">
-         <span class="odds-chip"><span>${esc(t("odds.chip.qualify"))}</span><b class="num" dir="ltr">${fmtPct(res.ours.qualify)}</b></span>
-         <span class="odds-chip"><span>${esc(t("odds.chip.champion"))}</span><b class="num" dir="ltr">${fmtPct(res.ours.champion)}</b></span>
-       </div>
        <p class="odds-hero__note">${esc(t("odds.turkish", { teams: turkish.map((r) => euroTeamName(r.code, r.name)).join(", ") }))}</p>`,
     );
 
-    const table = el("div", "odds-stages");
-    table.appendChild(
-      el(
-        "div",
-        "odds-stages__row odds-stages__row--head",
-        `<span>${esc(t("odds.col.stage"))}</span><span>${esc(t("odds.col.reach"))}</span><span>${esc(t("odds.col.face"))}</span>`,
-      ),
-    );
-    STAGES.forEach((stage, i) => {
-      const r = res.ours.rounds[i];
-      const byTeam = Object.entries(r.faceTurkishByTeam)
-        .sort((a, b) => b[1] - a[1])
-        .map(([code, p]) => {
-          const row = this.team(code);
-          const flag = euroFlagUrl(code, 40);
-          return `<span class="odds-tr">${flag ? `<img class="ec-flag" src="${esc(flag)}" alt="" width="20" height="15" />` : ""}${esc(
-            euroTeamName(code, row?.name ?? code),
-          )} <b class="num" dir="ltr">${fmtPct(p)}</b></span>`;
-        })
-        .join("");
-      table.appendChild(
-        el(
-          "div",
-          "odds-stages__row",
-          `<span class="odds-stages__stage">${esc(t(`eurocup.round.${stage}`))}</span>
-           <span class="num" dir="ltr">${fmtPct(r.reach)}</span>
-           <span class="odds-stages__face"><b class="num" dir="ltr">${fmtPct(r.faceTurkish)}</b>${byTeam ? `<span class="odds-stages__teams">${byTeam}</span>` : ""}</span>`,
-        ),
-      );
-    });
     const status = el("p", "odds__status", this.busy ? esc(t("odds.calculating")) : "");
-    sec.replaceChildren(hero, table, status);
+    sec.replaceChildren(hero, status);
   }
 
   private renderControls() {
