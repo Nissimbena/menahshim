@@ -52,3 +52,7 @@ export function euroFlagUrl(code: string, width: 40 | 80 = 40): string | null {
   const iso = COUNTRY[code];
   return iso ? `https://flagcdn.com/w${width}/${iso}.png` : null;
 }
+
+export function isTurkishClub(code: string): boolean {
+  return COUNTRY[code] === "tr";
+}
