@@ -11,6 +11,7 @@ import {
   type TeamState,
 } from "./oddsEngine";
 import { euroFlagUrl, euroTeamName, isTurkishClub } from "./teamNames";
+import type { GameResult } from "./groupRanking";
 
 const GROUPS = ["A", "B", "C", "D"];
 
@@ -95,7 +96,14 @@ export class EuroCupOdds {
       awayTeamId: m.away,
       lockedWinnerId: this.locks.get(m.id) ?? null,
     }));
-    return { letter, teams, matches };
+    const results: GameResult[] = (this.data?.results?.[letter] ?? []).map(([home, away, homeScore, awayScore, homeWon]) => ({
+      home,
+      away,
+      homeScore,
+      awayScore,
+      homeWon,
+    }));
+    return { letter, teams, matches, results };
   }
 
   // ------------------------------------------------------------------ simulation
@@ -201,7 +209,7 @@ export class EuroCupOdds {
     sec.className = `odds__section${this.busy ? " is-busy" : ""}`;
     const letter = this.group;
     const input = this.groupInput(letter);
-    const prepared = prepareGroup(input.teams, input.matches);
+    const prepared = prepareGroup(input.teams, input.matches, DEFAULT_CONFIG, input.results);
     const probs = this.result?.groups[letter]?.probabilities;
 
     const heads = Array.from({ length: prepared.ids.length }, (_, i) => `<th class="odds-table__n num">${i + 1}</th>`).join("");
