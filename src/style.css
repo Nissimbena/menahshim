@@ -3251,7 +3251,15 @@ button.standings__row:hover {
 
 .ctable--crowd .ctable__head,
 .ctable--crowd .ctable__row {
-  grid-template-columns: 148px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 148px minmax(0, 260px) minmax(0, 260px);
+  justify-content: start;
+}
+
+/* Every value sits at the end of its column so both columns line up row to row */
+.ctable--crowd .ctable__cell .ctable__val {
+  margin-inline-start: auto;
+  min-width: 2.5ch;
+  text-align: end;
 }
 
 @media (min-width: 600px) {
