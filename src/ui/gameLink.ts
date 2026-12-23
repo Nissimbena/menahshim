@@ -16,6 +16,20 @@ export function setGameInUrl(gameId: string | null) {
   history.replaceState(null, "", url.pathname + url.search + url.hash);
 }
 
+/** Personal link of one player page: the current page plus ?player=<id>. */
+export function playerUrl(playerId: string, basePath: string = location.pathname): string {
+  return `${location.origin}${basePath}?player=${encodeURIComponent(playerId)}`;
+}
+
+/** Mirrors the open player page into the address bar, or clears it. */
+export function setPlayerInUrl(playerId: string | null) {
+  const url = new URL(location.href);
+  if (playerId) url.searchParams.set("player", playerId);
+  else if (!url.searchParams.has("player")) return;
+  else url.searchParams.delete("player");
+  history.replaceState(null, "", url.pathname + url.search + url.hash);
+}
+
 /**
  * Share button for one game: native share sheet when available, otherwise copies the link.
  * Icon-only by default; `labeled` adds the text for places with room for it.

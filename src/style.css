@@ -6206,6 +6206,7 @@ h1[tabindex="-1"]:focus {
   width: 100%;
   padding: 0;
   border: 0;
+  text-decoration: none;
   border-radius: var(--r-md);
   background:
     radial-gradient(70% 40% at 50% 62%, var(--card-floor), transparent 70%),

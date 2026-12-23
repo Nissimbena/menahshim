@@ -8,6 +8,7 @@ import { el, esc } from "../ui/dom";
 import { playerMedia, playerNameHTML } from "../prediction/recap";
 import { ageOf, averages, fmt, fmtSeconds, inKind, KINDS, type Kind } from "./stats";
 import { trendSection, type TrendKey } from "./trendChart";
+import { playerUrl, setPlayerInUrl, shareGameButton } from "../ui/gameLink";
 
 export interface PlayerHandlers {
   onBack: () => void;
@@ -34,6 +35,7 @@ export class PlayerScreen {
     this.lines = lines;
     this.kind = "all";
     this.trendKey = "pts";
+    setPlayerInUrl(player.id);
     this.container.classList.remove("hidden");
     this.render();
   }
@@ -98,6 +100,9 @@ export class PlayerScreen {
     compare.type = "button";
     compare.addEventListener("click", () => this.handlers.onCompare(p));
     hero.querySelector(".pl-hero__body")!.appendChild(compare);
+    hero.querySelector(".pl-hero__body")!.appendChild(
+      shareGameButton({ url: playerUrl(p.id), text: tDynamic(p.name), labeled: true, className: "pl-hero__share" }),
+    );
     return hero;
   }
 
