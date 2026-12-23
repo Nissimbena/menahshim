@@ -7,6 +7,7 @@ import { icon } from "../ui/icons";
 import { el, esc } from "../ui/dom";
 import { playerMedia, playerNameHTML } from "../prediction/recap";
 import { ageOf, averages, fmt, fmtSeconds, inKind, KINDS, type Kind } from "./stats";
+import { trendSection, type TrendKey } from "./trendChart";
 
 export interface PlayerHandlers {
   onBack: () => void;
@@ -21,6 +22,7 @@ export class PlayerScreen {
   private player: Player | null = null;
   private lines: PlayerGameLine[] = [];
   private kind: Kind = "all";
+  private trendKey: TrendKey = "pts";
 
   constructor(container: HTMLElement, handlers: PlayerHandlers) {
     this.container = container;
@@ -31,6 +33,7 @@ export class PlayerScreen {
     this.player = player;
     this.lines = lines;
     this.kind = "all";
+    this.trendKey = "pts";
     this.container.classList.remove("hidden");
     this.render();
   }
@@ -55,6 +58,15 @@ export class PlayerScreen {
     averagesSection.innerHTML = `<h2 class="game-page__h">${esc(t("roster.averages"))}</h2>`;
     averagesSection.appendChild(avg ? this.averageTiles(avg) : el("p", "game-page__none", esc(t("roster.noGamesKind"))));
     page.appendChild(averagesSection);
+
+    page.appendChild(
+      trendSection({
+        lines: filtered,
+        initial: this.trendKey,
+        onKey: (k) => (this.trendKey = k),
+        onOpenGame: this.handlers.onOpenGame,
+      }),
+    );
 
     const logSection = el("section", "player-page__section");
     logSection.innerHTML = `<h2 class="game-page__h">${esc(t("roster.gameLog"))}</h2>`;
