@@ -125,9 +125,11 @@ export function prepareGroup(teams: TeamState[], matches: Match[], cfg: EngineCo
     }
   }
 
+  // Table order: most wins, then fewer games played (Article 19.2), then the official position (keeps the
+  // head-to-head / difference tie-breaks the live table already applied).
   const order = ids
     .map((_, i) => i)
-    .sort((x, y) => wins[y] - wins[x] || pointDiff[y] - pointDiff[x] || teams[x].currentRank - teams[y].currentRank);
+    .sort((x, y) => wins[y] - wins[x] || wins[x] + losses[x] - (wins[y] + losses[y]) || teams[x].currentRank - teams[y].currentRank);
   const rank = new Array<number>(ids.length);
   order.forEach((teamIdx, pos) => (rank[teamIdx] = pos + 1));
 
