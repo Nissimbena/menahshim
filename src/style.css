@@ -3251,7 +3251,15 @@ button.standings__row:hover {
 
 .ctable--crowd .ctable__head,
 .ctable--crowd .ctable__row {
-  grid-template-columns: 148px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 148px minmax(0, 260px) minmax(0, 260px);
+  justify-content: start;
+}
+
+/* Every value sits at the end of its column so both columns line up row to row */
+.ctable--crowd .ctable__cell .ctable__val {
+  margin-inline-start: auto;
+  min-width: 2.5ch;
+  text-align: end;
 }
 
 @media (min-width: 600px) {
@@ -6198,6 +6206,7 @@ h1[tabindex="-1"]:focus {
   width: 100%;
   padding: 0;
   border: 0;
+  text-decoration: none;
   border-radius: var(--r-md);
   background:
     radial-gradient(70% 40% at 50% 62%, var(--card-floor), transparent 70%),
@@ -6374,6 +6383,213 @@ h1[tabindex="-1"]:focus {
 
 .player-page__section + .player-page__section {
   margin-block-start: var(--s-7);
+}
+
+/* Trend charts: one tab per stat */
+.trend__tabs {
+  margin-block-end: var(--s-3);
+}
+
+.trend__tabs .segmented__btn {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 599px) {
+  .trend__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block-end: var(--s-2);
+    scrollbar-width: none;
+  }
+
+  .trend__tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.trend__card {
+  padding: var(--s-3) var(--s-3) var(--s-4);
+}
+
+.trend__chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.trend__chart.is-scroll {
+  overflow-x: auto;
+  padding-block-end: var(--s-2);
+}
+
+.trend__chart.is-scroll svg {
+  max-width: none;
+  margin-inline: 0;
+}
+
+.trend-frac {
+  fill: var(--text-3);
+  font-size: 10px;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.75);
+  stroke-width: 3px;
+}
+
+.trend-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.trend-zero {
+  stroke: var(--text-3);
+  stroke-width: 1;
+}
+
+.trend-axis {
+  fill: var(--text-3);
+  font-size: 11px;
+}
+
+.trend-val {
+  fill: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.75);
+  stroke-width: 3px;
+}
+
+.trend-hit {
+  fill: transparent;
+}
+
+.trend-game {
+  cursor: pointer;
+}
+
+.trend-game:hover .trend-hit {
+  fill: var(--glass-pill);
+}
+
+.trend-bar {
+  fill: var(--text-3);
+  opacity: 0.4;
+}
+
+.trend-bar.is-good {
+  fill: var(--red);
+  opacity: 0.85;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.trend-dot {
+  fill: var(--text);
+  pointer-events: none;
+}
+
+.trend-avg {
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+.trend__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.trend__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.trend__sw {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+}
+
+.trend__sw--bar {
+  border-radius: 2px;
+  background: var(--red);
+}
+
+.trend__sw--line {
+  height: 0;
+  border-block-start: 3px solid var(--text);
+}
+
+.trend__sw--avg {
+  height: 0;
+  border-block-start: 2px dashed var(--text-2);
+}
+
+.trend__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trend__facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--glass-pill);
+}
+
+.trend__fact-l {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.trend__fact-v {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend__fact-v small {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.trend__delta {
+  margin-inline-start: 4px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.trend__delta.is-up {
+  color: var(--success);
+}
+
+.trend__delta.is-down {
+  color: var(--danger);
 }
 
 .pl-avg__big {
@@ -7399,4 +7615,11 @@ h1[tabindex="-1"]:focus {
 
 .odds-pick.is-lost {
   opacity: 0.45;
+}
+.trend-labels {
+  pointer-events: none;
+}
+
+.trend__delta {
+  white-space: nowrap;
 }

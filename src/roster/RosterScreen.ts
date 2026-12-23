@@ -6,6 +6,7 @@ import { icon } from "../ui/icons";
 import { el, esc } from "../ui/dom";
 import { playerMedia, playerNameHTML } from "../prediction/recap";
 import { averages, fmt, loadPlayerGames } from "./stats";
+import { playerUrl } from "../ui/gameLink";
 
 export interface RosterHandlers {
   onBack: () => void;
@@ -83,7 +84,7 @@ export class RosterScreen {
       `<span class="rc-stat"><span class="rc-stat__v num--display">${avg && v !== undefined ? fmt(v) : "–"}</span><span class="rc-stat__l">${esc(label)}</span></span>`;
     const li = el("li", "roster-card-wrap");
     const btn = el(
-      "button",
+      "a",
       "roster-card",
       `<span class="roster-card__media">${playerMedia(p, "lg")}<span class="roster-card__num num--display">${p.jerseyNumber}</span></span>
        <span class="roster-card__body">
@@ -95,8 +96,13 @@ export class RosterScreen {
          <span class="roster-card__games">${avg ? esc(t("roster.gamesPlayed", { n: avg.games })) : this.lines ? esc(t("roster.noGames")) : ""}</span>
        </span>`,
     );
-    btn.type = "button";
-    btn.addEventListener("click", () => this.handlers.onOpenPlayer(p, lines));
+    btn.href = playerUrl(p.id);
+    btn.addEventListener("click", (e) => {
+      // Modified clicks (new tab, copy link) keep the browser's own link behaviour.
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      this.handlers.onOpenPlayer(p, lines);
+    });
     li.appendChild(btn);
     return li;
   }

@@ -61,7 +61,7 @@ import { getSponsorships } from "./api/backend";
 import { getGameMedia } from "./api/backend";
 import { registerHeroMedia } from "./home/heroVideo";
 import { registerSponsorships } from "./sponsor/sponsor";
-import { setGameInUrl } from "./ui/gameLink";
+import { setGameInUrl, setPlayerInUrl } from "./ui/gameLink";
 
 initHoverEffects();
 
@@ -162,6 +162,7 @@ function open(
   nav.setFlowMode(!!opts.flow);
   if (!opts.flow) track("screen_opened", { screen: opts.tab ?? "other" });
   if (!opts.flow) setGameInUrl(null);
+  setPlayerInUrl(null);
   window.scrollTo({ top: 0 });
   currentShow = show;
   currentReshowsOnLangChange = !!opts.reshowOnLang;
