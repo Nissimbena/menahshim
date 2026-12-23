@@ -6413,10 +6413,27 @@ h1[tabindex="-1"]:focus {
 .trend__chart svg {
   display: block;
   width: 100%;
-  max-width: 860px;
   height: auto;
   margin-inline: auto;
   overflow: visible;
+}
+
+.trend__chart.is-scroll {
+  overflow-x: auto;
+  padding-block-end: var(--s-2);
+}
+
+.trend__chart.is-scroll svg {
+  max-width: none;
+  margin-inline: 0;
+}
+
+.trend-frac {
+  fill: var(--text-3);
+  font-size: 10px;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.75);
+  stroke-width: 3px;
 }
 
 .trend-grid {
@@ -7597,4 +7614,11 @@ h1[tabindex="-1"]:focus {
 
 .odds-pick.is-lost {
   opacity: 0.45;
+}
+.trend-labels {
+  pointer-events: none;
+}
+
+.trend__delta {
+  white-space: nowrap;
 }

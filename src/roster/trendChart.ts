@@ -104,14 +104,17 @@ function niceTicks(min: number, max: number): number[] {
   return ticks;
 }
 
-function chartSVG(m: TrendMetric, played: PlayerGameLine[], seasonAvg: number | null): string {
-  const W = Math.min(640, Math.max(300, window.innerWidth - 64));
-  const H = W < 500 ? 230 : 260;
+function chartSVG(m: TrendMetric, played: PlayerGameLine[], seasonAvg: number | null): { svg: string; scrolls: boolean; width: number } {
+  const n = played.length;
   const left = 36;
   const right = 12;
-  const top = 22;
-  const bottom = 34;
-  const n = played.length;
+  const top = m.percent ? 40 : 26;
+  const bottom = 40;
+  const base = Math.min(1000, Math.max(300, window.innerWidth - 64));
+  const slotMin = m.percent ? 38 : 30;
+  const W = Math.max(base, left + right + n * slotMin);
+  const scrolls = W > base;
+  const H = W < 500 ? 240 : 270;
 
   const vals = played.map(m.value);
   const moving = played.map((_, i) => windowAvg(m, played.slice(Math.max(0, i - 2), i + 1)));
@@ -139,8 +142,8 @@ function chartSVG(m: TrendMetric, played: PlayerGameLine[], seasonAvg: number | 
     )
     .join("");
 
-  const labelEvery = Math.max(1, Math.ceil(n / 9));
-  const showValues = n <= 16;
+  const logoSize = Math.min(26, slot - 6);
+  const labels: string[] = [];
   const bars = played
     .map((g, i) => {
       const v = vals[i];
@@ -149,24 +152,31 @@ function chartSVG(m: TrendMetric, played: PlayerGameLine[], seasonAvg: number | 
       const tip = `${g.date} · ${opp ? teamName(opp) : g.opponentId} · ${win ? t("roster.win") : t("roster.loss")} ${g.ourScore}-${g.opponentScore}${
         m.parts ? ` · ${m.parts(g)[0]}/${m.parts(g)[1]}` : ""
       } · ${fmtVal(m, v)}`;
-      const dateLabel =
-        i % labelEvery === 0 || i === n - 1
-          ? `<text class="trend-axis" x="${x(i).toFixed(1)}" y="${H - 12}" text-anchor="middle">${esc(g.date.slice(0, 5))}</text>`
-          : "";
+      const logo = opp
+        ? `<image href="${esc(opp.logo)}" x="${(x(i) - logoSize / 2).toFixed(1)}" y="${H - bottom + 8}" width="${logoSize.toFixed(1)}" height="${logoSize.toFixed(1)}" preserveAspectRatio="xMidYMid meet" />`
+        : `<text class="trend-axis" x="${x(i).toFixed(1)}" y="${H - 12}" text-anchor="middle">${esc(g.opponentId.slice(0, 4))}</text>`;
       if (v == null) {
-        return `<g class="trend-game" data-game="${esc(g.gameId)}"><title>${esc(tip)}</title><rect class="trend-hit" x="${(x(i) - slot / 2).toFixed(1)}" y="${top}" width="${slot.toFixed(1)}" height="${H - top - bottom}" />${dateLabel}</g>`;
+        return `<g class="trend-game" data-game="${esc(g.gameId)}"><title>${esc(tip)}</title><rect class="trend-hit" x="${(x(i) - slot / 2).toFixed(1)}" y="${top}" width="${slot.toFixed(1)}" height="${H - top - bottom}" />${logo}</g>`;
       }
       const better = seasonAvg == null ? true : m.lowerIsBetter ? v <= seasonAvg : v >= seasonAvg;
       const yy = y(v);
       const h = Math.max(Math.abs(yy - zeroY), 1.5);
       const by = v >= 0 ? zeroY - h : zeroY;
-      const label = showValues
-        ? `<text class="trend-val" x="${x(i).toFixed(1)}" y="${(v >= 0 ? by - 5 : by + h + 12).toFixed(1)}" text-anchor="middle">${fmtVal(m, v)}</text>`
-        : "";
+      const cx = x(i).toFixed(1);
+      let label: string;
+      if (m.parts) {
+        const [made, att] = m.parts(g);
+        label =
+          `<text class="trend-val" x="${cx}" y="${(by - 16).toFixed(1)}" text-anchor="middle">${fmtVal(m, v)}</text>` +
+          `<text class="trend-frac" x="${cx}" y="${(by - 5).toFixed(1)}" text-anchor="middle">${made}/${att}</text>`;
+      } else {
+        label = `<text class="trend-val" x="${cx}" y="${(v >= 0 ? by - 5 : by + h + 12).toFixed(1)}" text-anchor="middle">${fmtVal(m, v)}</text>`;
+      }
+      labels.push(label);
       return `<g class="trend-game" data-game="${esc(g.gameId)}"><title>${esc(tip)}</title>
         <rect class="trend-hit" x="${(x(i) - slot / 2).toFixed(1)}" y="${top}" width="${slot.toFixed(1)}" height="${H - top - bottom}" />
         <rect class="trend-bar${better ? " is-good" : ""}" x="${(x(i) - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3" />
-        ${label}${dateLabel}</g>`;
+        ${logo}</g>`;
     })
     .join("");
 
@@ -190,7 +200,11 @@ function chartSVG(m: TrendMetric, played: PlayerGameLine[], seasonAvg: number | 
       : `<line class="trend-avg" x1="${left}" x2="${W - right}" y1="${y(seasonAvg).toFixed(1)}" y2="${y(seasonAvg).toFixed(1)}" />`;
   const zeroLine = lo < 0 ? `<line class="trend-zero" x1="${left}" x2="${W - right}" y1="${zeroY.toFixed(1)}" y2="${zeroY.toFixed(1)}" />` : "";
 
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t(m.labelKey))}">${grid}${zeroLine}${bars}${avgLine}<path class="trend-line" d="${path.trim()}" />${dots}</svg>`;
+  return {
+    scrolls,
+    width: W,
+    svg: `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t(m.labelKey))}">${grid}${zeroLine}${bars}${avgLine}<path class="trend-line" d="${path.trim()}" />${dots}<g class="trend-labels">${labels.join("")}</g></svg>`,
+  };
 }
 
 /** Trend over the season: one tab per stat, a bar per game, a 3-game moving average and the season average. */
@@ -235,18 +249,38 @@ export function trendSection(opts: {
         : `<span class="trend__delta ${improving ? "is-up" : "is-down"}"><bdi>${diff > 0 ? "▲" : "▼"} ${shown}</bdi></span>`;
     }
 
+    const frac = (lines: PlayerGameLine[]) => {
+      if (!m.parts) return "";
+      let made = 0;
+      let att = 0;
+      lines.forEach((l) => {
+        const [a, b] = m.parts!(l);
+        made += a;
+        att += b;
+      });
+      return `<small><bdi dir="ltr">${made}/${att}</bdi></small>`;
+    };
+    const chart = chartSVG(m, played, season);
+
     card.innerHTML = `
-      <div class="trend__chart" dir="ltr">${chartSVG(m, played, season)}</div>
+      <div class="trend__chart${chart.scrolls ? " is-scroll" : ""}" dir="ltr">${chart.svg}</div>
       <ul class="trend__legend">
         <li><i class="trend__sw trend__sw--bar"></i>${esc(t("roster.trendPerGame"))}</li>
         <li><i class="trend__sw trend__sw--line"></i>${esc(t("roster.trendMoving"))}</li>
         <li><i class="trend__sw trend__sw--avg"></i>${esc(t("roster.trendSeason"))}</li>
       </ul>
       <ul class="trend__facts">
-        <li><span class="trend__fact-l">${esc(t("roster.trendSeason"))}</span><span class="trend__fact-v"><bdi dir="ltr">${fmtAvg(m, season)}</bdi></span></li>
-        <li><span class="trend__fact-l">${esc(t("roster.trendLast5"))}</span><span class="trend__fact-v"><bdi dir="ltr">${fmtAvg(m, last5)}</bdi> ${delta}</span></li>
-        <li><span class="trend__fact-l">${esc(t("roster.trendBest"))}</span><span class="trend__fact-v"><bdi dir="ltr">${best ? fmtVal(m, best.v) : "–"}</bdi> <small>${best ? esc(best.g.date.slice(0, 5)) : ""}</small></span></li>
+        <li><span class="trend__fact-l">${esc(t("roster.trendSeason"))}</span><span class="trend__fact-v"><bdi dir="ltr">${fmtAvg(m, season)}</bdi> ${frac(played)}</span></li>
+        <li><span class="trend__fact-l">${esc(t("roster.trendLast5"))}</span><span class="trend__fact-v"><bdi dir="ltr">${fmtAvg(m, last5)}</bdi> ${frac(played.slice(-5))} ${delta}</span></li>
+        <li><span class="trend__fact-l">${esc(t("roster.trendBest"))}</span><span class="trend__fact-v"><bdi dir="ltr">${best ? fmtVal(m, best.v) : "–"}</bdi> ${best ? frac([best.g]) : ""} <small>${best ? esc(best.g.date.slice(0, 5)) : ""}</small></span></li>
       </ul>`;
+    const scroller = card.querySelector<HTMLElement>(".trend__chart")!;
+    if (chart.scrolls) {
+      scroller.querySelector<SVGElement>("svg")!.style.width = `${chart.width}px`;
+      requestAnimationFrame(() => (scroller.scrollLeft = scroller.scrollWidth));
+    } else {
+      scroller.querySelector<SVGElement>("svg")!.style.maxWidth = `${chart.width}px`;
+    }
     card.querySelectorAll<SVGGElement>(".trend-game").forEach((g) => {
       g.addEventListener("click", () => opts.onOpenGame(g.dataset.game!));
     });
