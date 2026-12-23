@@ -53,6 +53,7 @@ import {
   predictionSlip,
   predictionCompare,
   aggregateCard,
+  crowdCompare,
   playerMedia,
   playerNameHTML,
   CATEGORY_ICON,
@@ -1016,7 +1017,7 @@ export class PredictionScreen {
     if (game?.result || this.actualResult) {
       // Finished game = a game page. One masthead, then sections in a fixed
       // order, each with the same h2 level and listed in a jump bar:
-      //   my prediction -> team stats -> videos
+      //   my prediction -> crowd vs. actual -> team stats -> box score -> videos
       heading.remove();
       section.classList.add("game-page");
       section.appendChild(resultHeader(game!, this.actualResult));
@@ -1030,6 +1031,16 @@ export class PredictionScreen {
             if (this.hasOwnPrediction && this.actualResult && this.scoringRules) this.buildResultBreakdownTable(box);
             else if (this.hasOwnPrediction) this.buildSummaryContent(box);
             else box.appendChild(el("p", "game-page__none", esc(t("prediction.viewOnly.noPrediction"))));
+            return box;
+          },
+        },
+        {
+          id: "gp-crowd",
+          label: t("gamePage.crowd"),
+          build: () => {
+            if (!this.actualResult || !this.aggregate || this.aggregate.totalPredictions === 0) return null;
+            const box = el("div", "game-page__body");
+            box.appendChild(crowdCompare(this.aggregate, this.actualResult, game!, (id) => this.playerById(id)));
             return box;
           },
         },
