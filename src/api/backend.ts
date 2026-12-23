@@ -227,6 +227,8 @@ export interface EuroBracket {
   groups: Record<string, EuroTeamRow[]>;
   /** Regular-season games still to play, per group (group stage only). */
   remaining?: Record<string, EuroRemainingMatch[]>;
+  /** Played group games as [home, away, home points, away points, home won], for the exact tie-breaks. */
+  results?: Record<string, [string, string, number, number, boolean][]>;
   overall: EuroTeamRow[];
   eighthfinals: EuroEighthfinal[];
   quarterfinals: { id: string; from: string[] }[];

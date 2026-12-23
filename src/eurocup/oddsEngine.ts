@@ -6,6 +6,8 @@
  * the playoff bracket (top 4 of each group, Eighthfinals -> Final) to answer "who do we meet on the way".
  */
 
+import { rankGroup, type GameResult } from "./groupRanking";
+
 export interface TeamState {
   id: string;
   /** 1..n, the position before the simulation. */
@@ -102,7 +104,12 @@ export interface PreparedGroup {
 }
 
 /** Applies the user's locks (+1 win / +1 loss), re-ranks the table and keeps only the open games. */
-export function prepareGroup(teams: TeamState[], matches: Match[], cfg: EngineConfig = DEFAULT_CONFIG): PreparedGroup {
+export function prepareGroup(
+  teams: TeamState[],
+  matches: Match[],
+  cfg: EngineConfig = DEFAULT_CONFIG,
+  results: GameResult[] = [],
+): PreparedGroup {
   const ids = teams.map((t) => t.id);
   const index = new Map(ids.map((id, i) => [id, i]));
   const wins = teams.map((t) => t.wins);
@@ -110,6 +117,7 @@ export function prepareGroup(teams: TeamState[], matches: Match[], cfg: EngineCo
   const pointDiff = teams.map((t) => t.pointDiff);
 
   const openMatches: { home: number; away: number }[] = [];
+  const picked: GameResult[] = [];
   for (const m of matches) {
     const h = index.get(m.homeTeamId);
     const a = index.get(m.awayTeamId);
@@ -117,19 +125,23 @@ export function prepareGroup(teams: TeamState[], matches: Match[], cfg: EngineCo
     if (m.lockedWinnerId === m.homeTeamId) {
       wins[h]++;
       losses[a]++;
+      picked.push({ home: m.homeTeamId, away: m.awayTeamId, homeScore: 0, awayScore: 0, homeWon: true, unknownMargin: true });
     } else if (m.lockedWinnerId === m.awayTeamId) {
       wins[a]++;
       losses[h]++;
+      picked.push({ home: m.homeTeamId, away: m.awayTeamId, homeScore: 0, awayScore: 0, homeWon: false, unknownMargin: true });
     } else {
       openMatches.push({ home: h, away: a });
     }
   }
 
-  // Table order: most wins, then fewer games played (Article 19.2), then the official position (keeps the
-  // head-to-head / difference tie-breaks the live table already applied).
-  const order = ids
-    .map((_, i) => i)
-    .sort((x, y) => wins[y] - wins[x] || wins[x] + losses[x] - (wins[y] + losses[y]) || teams[x].currentRank - teams[y].currentRank);
+  // Table order by the bylaws (head-to-head included) when the played results are known; otherwise wins, fewer games, official position.
+  const order =
+    results.length > 0
+      ? rankGroup(ids, [...results, ...picked]).map((id) => index.get(id) as number)
+      : ids
+          .map((_, i) => i)
+          .sort((x, y) => wins[y] - wins[x] || wins[x] + losses[x] - (wins[y] + losses[y]) || teams[x].currentRank - teams[y].currentRank);
   const rank = new Array<number>(ids.length);
   order.forEach((teamIdx, pos) => (rank[teamIdx] = pos + 1));
 
@@ -155,6 +167,8 @@ export interface GroupInput {
   letter: string;
   teams: TeamState[];
   matches: Match[];
+  /** Results already played in the group (scores included), for the exact tie-breaks. */
+  results?: GameResult[];
 }
 
 export interface OddsInput {
@@ -207,7 +221,7 @@ export async function runOdds(input: OddsInput, cfg: EngineConfig = DEFAULT_CONF
   const N = cfg.iterations;
   const chunk = opts.chunk ?? 10_000;
 
-  const prepared = input.groups.map((g) => prepareGroup(g.teams, g.matches, cfg));
+  const prepared = input.groups.map((g) => prepareGroup(g.teams, g.matches, cfg, g.results));
   const G = prepared.length;
   const base: number[] = [];
   let total = 0;
