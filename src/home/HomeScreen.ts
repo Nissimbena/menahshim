@@ -5,6 +5,7 @@ import {
 } from "../schedule/schedule";
 import { TEAMS, teamName } from "../schedule/teams";
 import { upcomingStages, type PlayoffStage } from "../schedule/stages";
+import { holidaysBetween } from "../schedule/holidays";
 import type { MyPrediction, LeagueInfo, LeaderboardRow } from "../api/backend";
 import {
   trackLinkEvent,
@@ -843,6 +844,22 @@ export class HomeScreen {
     const lead = month.getDay();
     const daysIn = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     const todayKey = dayKey(new Date());
+    const holidays = holidaysBetween(
+      new Date(month.getFullYear(), month.getMonth(), 1, 12),
+      new Date(month.getFullYear(), month.getMonth() + 1, 0, 12),
+    );
+    /** Class and label markup for the holidays that fall on this day. */
+    const holidayOf = (date: Date) => {
+      const list = holidays.get(dayKey(date)) ?? [];
+      if (!list.length) return { cls: "", html: "", names: "" };
+      const names = list.map((h) => t(`holiday.${h.id}`));
+      return {
+        cls: ` has-holiday${list.some((h) => h.off) ? " is-day-off" : ""}`,
+        html: `<span class="calendar__hol${list.every((h) => h.eve) ? " is-eve" : ""}">${esc(names.join(" · "))}</span>`,
+        names: names.join(", "),
+      };
+    };
+    let anyHoliday = false;
     const heroId = this.heroGame?.id;
     const activeId = getActiveGameId(this.games);
     for (let i = 0; i < lead; i++) grid.appendChild(el("span", "calendar__day is-blank"));
@@ -852,6 +869,8 @@ export class HomeScreen {
       const games = byDay.get(dayKey(date)) ?? [];
       const game = games[0];
       const isToday = dayKey(date) === todayKey;
+      const hol = holidayOf(date);
+      if (hol.cls) anyHoliday = true;
       if (!game) {
         const stageDay = stageDays.get(dayKey(date));
         if (stageDay) {
@@ -859,18 +878,20 @@ export class HomeScreen {
           grid.appendChild(
             el(
               "div",
-              `calendar__day is-stage${isStart ? " is-stage-start" : ""}${isToday ? " is-today" : ""}`,
+              `calendar__day is-stage${isStart ? " is-stage-start" : ""}${isToday ? " is-today" : ""}${hol.cls}`,
               `<span class="calendar__date">${d}</span>${
                 isStart
                   ? `<span class="calendar__crest"><img src="${import.meta.env.BASE_URL}logos/eurocup.png" alt="" loading="lazy" /></span>
                      <span class="calendar__stage">${esc(t(`home.stage.short.${stage.key}`))}</span>`
                   : ""
-              }`,
+              }${hol.html}`,
             ),
           );
           continue;
         }
-        grid.appendChild(el("span", `calendar__day${isToday ? " is-today" : ""}`, `<span class="calendar__date">${d}</span>`));
+        const plain = el("span", `calendar__day${isToday ? " is-today" : ""}${hol.cls}`, `<span class="calendar__date">${d}</span>${hol.html}`);
+        if (hol.names) plain.title = hol.names;
+        grid.appendChild(plain);
         continue;
       }
       const { team: opp, isHome } = opponentOf(game);
@@ -890,16 +911,16 @@ export class HomeScreen {
       }
       const cell = el(
         enterable ? "button" : "div",
-        `calendar__day has-game${isHome ? " is-home" : " is-away"}${game.id === heroId ? " is-next" : ""}${isToday ? " is-today" : ""}${PRIZE_GAME_IDS.has(game.id) ? " has-prize" : ""}`,
+        `calendar__day has-game${isHome ? " is-home" : " is-away"}${game.id === heroId ? " is-next" : ""}${isToday ? " is-today" : ""}${PRIZE_GAME_IDS.has(game.id) ? " has-prize" : ""}${hol.cls}`,
         `<span class="calendar__date">${d}</span>
          <span class="calendar__crest">${opp ? `<img src="${opp.logo}" alt="" loading="lazy" />` : ""}</span>
          <span class="calendar__opp" dir="auto">${esc(opp ? teamName(opp) : "")}</span>
          <span class="calendar__ha">${isHome ? t("home.row.home") : t("home.row.away")}</span>
-         ${status}`,
+         ${status}${hol.html}`,
       );
       cell.setAttribute(
         "aria-label",
-        `${d} – ${opp ? teamName(opp) : ""}, ${isHome ? t("home.row.home") : t("home.row.away")}`,
+        `${d} – ${opp ? teamName(opp) : ""}, ${isHome ? t("home.row.home") : t("home.row.away")}${hol.names ? `, ${hol.names}` : ""}`,
       );
       if (cell instanceof HTMLButtonElement) {
         cell.type = "button";
@@ -918,6 +939,9 @@ export class HomeScreen {
          <span><i class="calendar__key is-next"></i>${t("home.hero.next")}</span>${
            stages.length ? `
          <span><i class="calendar__key is-stage"></i>${esc(t("home.stage.legend"))}</span>` : ""
+         }${
+           anyHoliday ? `
+         <span><i class="calendar__key is-holiday"></i>${esc(t("holiday.legend"))}</span>` : ""
          }`,
       ),
     );
