@@ -4,6 +4,7 @@ import {
   PRIZE_LINK_URLS,
 } from "../schedule/schedule";
 import { TEAMS, teamName } from "../schedule/teams";
+import { upcomingStages, type PlayoffStage } from "../schedule/stages";
 import type { MyPrediction, LeagueInfo, LeaderboardRow } from "../api/backend";
 import {
   trackLinkEvent,
@@ -70,6 +71,8 @@ function parseGameDate(ddmmyyyy: string): Date {
 }
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+type ScheduleEntry = { game: ScheduleGame } | { stage: PlayoffStage };
 
 /** How long a cached leaderboard snapshot stays fresh on the home screen. */
 const LEADERBOARD_TTL_MS = 60 * 1000;
@@ -638,14 +641,20 @@ export class HomeScreen {
     }
 
     const list = el("div", "schedule-list");
-    const rows =
-      this.activeTab === "upcoming" ? upcoming : finished.slice().reverse();
+    const rows: ScheduleEntry[] =
+      this.activeTab === "upcoming" ? this.upcomingEntries(upcoming) : finished.slice().reverse().map((game) => ({ game }));
     const heroId = this.heroGame?.id;
     const activeId = getActiveGameId(this.games);
     // The next few games; the rest of the season is one tap (or the calendar) away.
     const LIMIT = 6;
     const shown = this.showAllGames ? rows : rows.slice(0, LIMIT);
-    shown.forEach((game) => list.appendChild(this.buildGameRow(game, game.id === heroId, game.id === activeId)));
+    shown.forEach((entry) =>
+      list.appendChild(
+        "game" in entry
+          ? this.buildGameRow(entry.game, entry.game.id === heroId, entry.game.id === activeId)
+          : this.buildStageRow(entry.stage),
+      ),
+    );
     if (rows.length === 0) {
       list.appendChild(el("p", "list-row c-2", t("home.schedule.empty")));
     }
@@ -664,6 +673,37 @@ export class HomeScreen {
     }
     section.appendChild(list);
     return section;
+  }
+
+  /** Upcoming games with the EuroCup playoff windows slotted in by start date. */
+  private upcomingEntries(upcoming: ScheduleGame[]): ScheduleEntry[] {
+    const entries: { at: number; entry: ScheduleEntry }[] = [
+      ...upcoming.map((game) => ({ at: Number(parseGameDate(game.date)), entry: { game } })),
+      ...upcomingStages(this.games).map((stage) => ({ at: Number(stage.start), entry: { stage } })),
+    ];
+    return entries.sort((a, b) => a.at - b.at).map((e) => e.entry);
+  }
+
+  /** A playoff round whose opponent and exact days are not known yet. */
+  private buildStageRow(stage: PlayoffStage): HTMLElement {
+    const row = el(
+      "div",
+      "list-row game-row stage-row",
+      `<span class="game-row__info">
+         <span class="game-row__when">${esc(t(`eurocup.dates.${stage.key}`))}</span>
+         <span class="game-row__comp" dir="auto">${esc(t("home.stage.comp"))} · ${esc(t("home.stage.bo3"))}</span>
+       </span>
+       <span class="game-row__match">
+         <span class="game-row__team is-home">
+           <span class="game-row__logo"><img src="${import.meta.env.BASE_URL}logos/eurocup.png" alt="" width="28" height="28" loading="lazy" /></span>
+           <span class="game-row__name" dir="auto">${esc(t(`eurocup.round.${stage.key}`))}</span>
+         </span>
+       </span>
+       <span class="game-row__end"><span class="tag">${esc(t("home.stage.cond"))}</span></span>`,
+    );
+    const wrap = el("div", "game-row-wrap");
+    wrap.appendChild(row);
+    return wrap;
   }
 
   /**
@@ -741,8 +781,15 @@ export class HomeScreen {
       return wrap;
     }
     const dates = this.games.map((g) => parseGameDate(g.date));
+    const stages = upcomingStages(this.games);
+    const stageDays = new Map<string, { stage: PlayoffStage; isStart: boolean }>();
+    stages.forEach((stage) => {
+      for (let d = new Date(stage.start); d <= stage.end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+        stageDays.set(dayKey(d), { stage, isStart: dayKey(d) === dayKey(stage.start) });
+      }
+    });
     const first = new Date(Math.min(...dates.map(Number)));
-    const last = new Date(Math.max(...dates.map(Number)));
+    const last = new Date(Math.max(...dates.map(Number), ...stages.map((s) => Number(s.end))));
     const firstMonth = new Date(first.getFullYear(), first.getMonth(), 1);
     const lastMonth = new Date(last.getFullYear(), last.getMonth(), 1);
     if (!this.calendarMonth) {
@@ -806,6 +853,23 @@ export class HomeScreen {
       const game = games[0];
       const isToday = dayKey(date) === todayKey;
       if (!game) {
+        const stageDay = stageDays.get(dayKey(date));
+        if (stageDay) {
+          const { stage, isStart } = stageDay;
+          grid.appendChild(
+            el(
+              "div",
+              `calendar__day is-stage${isStart ? " is-stage-start" : ""}${isToday ? " is-today" : ""}`,
+              `<span class="calendar__date">${d}</span>${
+                isStart
+                  ? `<span class="calendar__crest"><img src="${import.meta.env.BASE_URL}logos/eurocup.png" alt="" loading="lazy" /></span>
+                     <span class="calendar__stage">${esc(t(`home.stage.short.${stage.key}`))}</span>`
+                  : ""
+              }`,
+            ),
+          );
+          continue;
+        }
         grid.appendChild(el("span", `calendar__day${isToday ? " is-today" : ""}`, `<span class="calendar__date">${d}</span>`));
         continue;
       }
@@ -851,7 +915,10 @@ export class HomeScreen {
         "calendar__legend",
         `<span><i class="calendar__key is-home"></i>${t("home.row.home")}</span>
          <span><i class="calendar__key is-away"></i>${t("home.row.away")}</span>
-         <span><i class="calendar__key is-next"></i>${t("home.hero.next")}</span>`,
+         <span><i class="calendar__key is-next"></i>${t("home.hero.next")}</span>${
+           stages.length ? `
+         <span><i class="calendar__key is-stage"></i>${esc(t("home.stage.legend"))}</span>` : ""
+         }`,
       ),
     );
     return wrap;
