@@ -3947,6 +3947,38 @@ button.calendar__day:hover {
   box-shadow: inset 0 0 0 2px var(--red);
 }
 
+/* EuroCup playoff windows: a tinted band over the possible game days, logo on the first day */
+.calendar__day.is-stage {
+  background: rgba(48, 209, 88, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(48, 209, 88, 0.35);
+}
+
+.calendar__day.is-stage-start {
+  box-shadow: inset 0 3px 0 var(--success), inset 0 0 0 1px rgba(48, 209, 88, 0.35);
+}
+
+.calendar__stage {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.calendar__key.is-stage {
+  height: 10px;
+  border-radius: 2px;
+  background: rgba(48, 209, 88, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(48, 209, 88, 0.6);
+}
+
+.stage-row {
+  cursor: default;
+}
+
+.stage-row .game-row__logo {
+  background: #fff;
+  border-radius: var(--r-sm);
+}
+
 .schedule-more {
   display: flex;
   align-items: center;
@@ -7622,4 +7654,43 @@ h1[tabindex="-1"]:focus {
 
 .trend__delta {
   white-space: nowrap;
+}
+
+/* Israeli holidays on the calendar: gold label; days off also get a gold tint */
+.calendar__hol {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+  margin-block-start: 2px;
+  color: var(--gold);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.calendar__hol.is-eve {
+  opacity: 0.75;
+  font-weight: 500;
+}
+
+.calendar__day.is-day-off {
+  background: var(--gold-tint);
+  box-shadow: inset 0 0 0 1px var(--gold-line);
+}
+
+.calendar__day.is-day-off.is-home {
+  box-shadow: inset 0 3px 0 var(--red), inset 0 0 0 1px var(--gold-line);
+}
+
+.calendar__day.is-day-off.is-away {
+  box-shadow: inset 0 3px 0 var(--text-3), inset 0 0 0 1px var(--gold-line);
+}
+
+.calendar__key.is-holiday {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--gold-tint);
+  box-shadow: inset 0 0 0 1px var(--gold-line);
 }
